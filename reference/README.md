@@ -120,3 +120,20 @@ and 8.48. T165 carries 8.46, T166 starts at p. 150, and T169 carries
 gap open when reconstructing normalization timing. The register follows
 the contents on T240 and Z21. Page numbers on inserts are deliberately
 left unassigned where they would shift later folios.
+
+## Reviewed evidence
+
+Start with the [operator and arithmetic reference](manuals.md). Its
+[Russian passages](transcriptions.md) cover selected readings. The
+[audit](audit.md) maps these to source files and executable checks.
+The links use the same scan IDs as the register. T36 remains open over
+the sign in the mixed addition example.
+
+The review started with local PP-OCRv5, checked the pages visually and
+compared selected crops against independent local Qwen3-VL readings.
+See the [shared OCR tools and crop results](https://github.com/ddanila/manual-ocr/blob/b5597ac/FINDINGS.md).
+Z13's packed decimal line matched both readings. T34 required visual
+correction of both, using the repeated operand in the register row.
+Keep Tesseract for historical comparison only. Retain the DjVu, rendered
+pages, raw readings, queues and model files locally. Publish checked
+text with its scan number and mark incomplete coverage explicitly.
