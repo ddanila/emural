@@ -127,5 +127,14 @@ int main(int argc, char **argv)
     click(aux,"prinAdderBtn");
     REQUIRE(QTest::qWaitFor([&]{return !m.printer.busy();},2500));
     REQUIRE(text->toPlainText().contains("-937689432"));
+    REQUIRE(argc==2);
+    std::ifstream program(argv[1]);
+    m.load(ural_image::Image(program));
+    REQUIRE(c.regSCHK()==020 && !c.drum[01724/2].data);
+    auto view = m.drum.findChild<QTableWidget*>("drumView");
+    REQUIRE(view && view->item(0,3)->text()=="-Сл2 0111");
+    click(p,"singleStepButton");
+    REQUIRE(c.snapshot().original==0420111 && c.snapshot().command==0420100);
+    REQUIRE(m.drum.findChild<QLabel*>("commandPreview")->text().contains("420111 → 420100"));
     std::cout << "Panel, printer and timed loader passed\n";
 }

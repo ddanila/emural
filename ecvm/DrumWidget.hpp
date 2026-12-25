@@ -21,20 +21,25 @@
 
 #include "ui_DrumWidget.h"
 
-#include "ural.hpp"
+#include "ural_cpu.hpp"
+#include <QLabel>
 
 class DrumWidget : public QWidget
 {
 	Q_OBJECT
 public:
 	
-	DrumWidget(URAL::Word_t (&drum)[URAL::drumWordsNumber]);
+	DrumWidget(URAL::CPU &cpu);
 	
 	~DrumWidget();
 	
 	void resizeEvent(QResizeEvent*) override;
 
+signals:
+    void loadRequested();
+
 public slots:
+    void updateCommand();
 	
 	void setPosition(int);
 
@@ -52,6 +57,8 @@ private slots:
 
 private:
 
+    URAL::CPU &_cpu;
+    QLabel *command;
     QString formatValue(quint64);
 	
     URAL::Format	_format;

@@ -14,4 +14,5 @@ build=$(cd "$build" && pwd)
     qmake6 "$src/ecvm/ecvm.pro" CONFIG+=panel_tests
     make -j"${JOBS:-3}"
 )
-QT_QPA_PLATFORM=${QT_QPA_PLATFORM:-offscreen} "$build/panel/panel-tests"
+python3 tools/ural.py asm examples/sequential.asm -o "$build/panel/test.mem"
+QT_QPA_PLATFORM=${QT_QPA_PLATFORM:-offscreen} "$build/panel/panel-tests" "$build/panel/test.mem"

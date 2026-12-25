@@ -25,13 +25,40 @@
 #include <QMessageBox>
 
 #include "delegates.hpp"
+#include "../isa/names.hpp"
 
-DrumWidget::DrumWidget(URAL::Word_t (&drum)[URAL::drumWordsNumber]) :
-_format(URAL::OCT),
-_drum(drum),
+static QString decode(unsigned bits)
+{
+    return QString("%1%2 %3").arg(bits & 0400000 ? "-" : "")
+        .arg(QString::fromUtf8(uralNames[(bits >> 12) & 31])).arg(bits & 07777,4,8,QChar('0'));
+}
+
+void DrumWidget::updateCommand()
+{
+    auto s = _cpu.snapshot();
+    command->setText(QString("PC %1   F %2   %3 → %4  %5")
+        .arg(s.pc,4,8,QChar('0')).arg(s.counter,4,8,QChar('0'))
+        .arg(s.original,6,8,QChar('0')).arg(s.command,6,8,QChar('0')).arg(decode(s.command)));
+}
+
+DrumWidget::DrumWidget(URAL::CPU &cpu) :
+_cpu(cpu), _format(URAL::OCT),
+_drum(cpu.drum),
 _position(0ul)
 {
 	widget.setupUi(this);
+    auto open = new QPushButton(tr("Load drum image…"), this);
+    open->setShortcut(QKeySequence::Open);
+    connect(open, &QPushButton::clicked, this, &DrumWidget::loadRequested);
+    widget.verticalLayout->insertWidget(0, open);
+    command = new QLabel(this);
+    command->setObjectName("commandPreview");
+    widget.verticalLayout->insertWidget(1, command);
+    widget.drumView->setColumnCount(4);
+    widget.drumView->setHorizontalHeaderLabels({"00","01","00 →","01 →"});
+    widget.drumView->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+    resize(560,height());
+    updateCommand();
 	
 	widget.formatGroup->setId(widget.octSwitch, URAL::OCT);
 	widget.formatGroup->setId(widget.binSwitch, URAL::BIN);
@@ -53,6 +80,8 @@ void DrumWidget::setPosition(int newVal)
 {
 	qDebug() << __PRETTY_FUNCTION__ << newVal;
 	this->_position = newVal & 03776;
+    QSignalBlocker blocker(widget.drumScroll);
+    widget.drumScroll->setValue(_position);
 	this->updateView();
 }
 
@@ -73,13 +102,17 @@ void DrumWidget::on_formatGroup_idClicked(int newVal)
 
 void DrumWidget::on_drumView_cellChanged(int row, int col)
 {
-	bool	ok;
+	if (col >= 2) return;
+    bool ok;
 	uint	data;
 	size_t	wordNumber;
 	
 	data = this->widget.drumView->item(row, col)->text().toUInt(&ok,
 	    int(this->_format));
-	wordNumber = this->_position / 2 + row;
+	if (!ok || data > 0777777) { updateView(); return; }
+    QSignalBlocker block(widget.drumView);
+    widget.drumView->item(row,col+2)->setText(decode(data));
+    wordNumber = this->_position / 2 + row;
 	
 	if (col == 0)
 		this->_drum[wordNumber].halfWords.most = data;
@@ -100,14 +133,14 @@ void DrumWidget::on_clearButton_clicked()
 
 void DrumWidget::updateView()
 {
-	size_t			 rowCount;
+	updateCommand();
+    size_t rowCount;
 	QTableWidgetItem	*item;
 	
 	this->widget.drumView->blockSignals(true);
 	
 	this->widget.drumView->setRowCount(1);	
-	rowCount = this->widget.drumView->height() /
-	    this->widget.drumView->rowHeight(0) - 1;
+	rowCount = std::max(1, widget.drumView->viewport()->height() / std::max(1,widget.drumView->rowHeight(0)));
 
 	if (this->_position + 2*rowCount > 2046)
 		rowCount = (2048-this->_position) / 2;
@@ -125,6 +158,11 @@ void DrumWidget::updateView()
 		
         item = new QTableWidgetItem(formatValue(_drum[wordIndex][2].data));
 		this->widget.drumView->setItem(i, 1, item);
+        for (int j=0; j<2; ++j) {
+            item = new QTableWidgetItem(decode(_drum[wordIndex][1+j].data));
+            item->setFlags(item->flags() & ~Qt::ItemIsEditable);
+            widget.drumView->setItem(i, 2+j, item);
+        }
 	}
 	
 	this->widget.drumView->blockSignals(false);

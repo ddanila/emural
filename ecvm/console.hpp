@@ -19,6 +19,10 @@
 #pragma once
 
 #include "DrumWidget.hpp"
+#include "image.hpp"
+#include <QFileDialog>
+#include <QMessageBox>
+#include <fstream>
 #include "PultWIdget.hpp"
 #include "PanelWidget.hpp"
 #include "AuxControlsWidget.hpp"
@@ -33,7 +37,7 @@ struct Console {
     QtPrintDevice printer;
     QtPunchDrive drive;
     URAL::CPU cpu{printer, drive.tape()};
-    DrumWidget drum{cpu.drum};
+    DrumWidget drum{cpu};
     PultWIdget panel{cpu};
     PanelWidget lamps{cpu};
     AuxControlsWidget controls{cpu};
@@ -41,6 +45,20 @@ struct Console {
 
     Console()
     {
+        QObject::connect(&drum, &DrumWidget::loadRequested, &drum, [this] {
+            auto path = QFileDialog::getOpenFileName(&drum, "Load drum image", {}, "Ural (*.mem)");
+            if (path.isEmpty()) return;
+            try {
+                std::ifstream input(path.toStdString());
+                ural_image::Image image(input);
+                if (QMessageBox::question(&drum, "Load drum image", "Replace the entire drum and reset the CPU?",
+                        QMessageBox::Yes | QMessageBox::No, QMessageBox::No)==QMessageBox::Yes)
+                    load(image);
+            } catch (const std::exception &e) {
+                QMessageBox::warning(&drum, "Load drum image", e.what());
+            }
+        });
+        QObject::connect(&runner, &URALWrapper::tactFinished, &drum, &DrumWidget::updateCommand);
         QObject::connect(&controls, &AuxControlsWidget::controlRegisterAddressChanged,
                          &lamps, &PanelWidget::controlRegisterUpdated);
         QObject::connect(&controls, &AuxControlsWidget::indicatorsChanged,
@@ -55,6 +73,14 @@ struct Console {
         QObject::connect(&runner, &URALWrapper::stopped, &drum, &DrumWidget::updateView);
         QObject::connect(&runner, &URALWrapper::stopped, &lamps, &PanelWidget::updateRegisters);
         QObject::connect(&runner, &URALWrapper::tactFinished, &lamps, &PanelWidget::updateRegisters);
+    }
+
+    void load(const ural_image::Image &image)
+    {
+        image.install(cpu);
+        runner.stop();
+        drum.setPosition(image.entry);
+        lamps.updateRegisters();
     }
 
     void show()
