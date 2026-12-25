@@ -34,7 +34,7 @@ class PrintDevice;
 }
 
 /**
- * @brief Qt4-реализация цифрового печатающего устройства
+ * @brief Qt6-реализация цифрового печатающего устройства
  */
 class QtPrintDevice : public QWidget, public URAL::IPrintDevice
 {
@@ -48,6 +48,8 @@ public:
 	bool busy() const { return !_pending.empty(); }
 	void printWord(URAL::Word_t) override;
 	void printCommand(quint16, URAL::HalfWord_t) override;
+    void printTraceCommand(quint16, URAL::HalfWord_t) override;
+    void printTraceWord(URAL::Word_t) override;
 	void printResult(URAL::Word_t) override;
 	void lineFeed() override;
 

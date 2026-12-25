@@ -124,7 +124,12 @@ void URAL::CPU::store(unsigned address, Word_t w, bool whole)
 
 void URAL::CPU::finish(unsigned next, bool excess)
 {
-    if (printing) printAdder();
+    if (printing) {
+        Word_t word;
+        word.dPrec = S.value;
+        event("word", pc, word.data);
+        printer.printTraceWord(word);
+    }
     printing = false;
     phase = Phase::Ready;
     if (excess) {
@@ -165,12 +170,14 @@ void URAL::CPU::divide()
         d.excess = lhs.magnitude() >= d.divisor;
         d.remainder = int64_t(lhs.magnitude()) - int64_t(d.divisor);
         S.value = encode(d.remainder, true);
+        negative = false;
         phase = Phase::Divide2;
         return;
     }
     if (phase != Phase::Divide4) {
-        // Non-restoring division. Two batches of 18 quotient digits,
-        // including the rounding bit. The integer bit is held separately.
+        // T147: tact two establishes sign and 17 bits, tact three
+        // produces 18 more. An exact subtraction gives minus zero,
+        // hence T51's string of ones until final rounding.
         if (d.divisor) {
             if (phase == Phase::Divide2 && d.excess) {
                 d.quotient = 1;
@@ -179,17 +186,22 @@ void URAL::CPU::divide()
                 d.remainder %= int64_t(d.divisor);
                 d.remainder -= int64_t(d.divisor);
             }
-            for (int i=0; i<18; ++i) {
-                const auto divisor = int64_t(d.divisor);
-                d.remainder = 2*d.remainder + (d.remainder < 0 ? divisor : -divisor);
-                d.quotient = 2*d.quotient + (d.remainder >= 0);
+            const int count = phase == Phase::Divide2 ? 17 : 18;
+            const auto divisor = int64_t(d.divisor);
+            for (int i=0; i<count; ++i) {
+                d.remainder = 2*d.remainder + (d.remainder <= 0 ? divisor : -divisor);
+                d.quotient = 2*d.quotient + (d.remainder > 0);
             }
+            // I5 generates the rounding bit without another remainder shift.
+            if (phase == Phase::Divide3)
+                d.quotient += 2*d.remainder + (d.remainder <= 0 ? divisor : -divisor) >= 0;
         }
-        S.value = encode(d.remainder);
+        S.value = encode(d.remainder, true);
         phase = phase == Phase::Divide2 ? Phase::Divide3 : Phase::Divide4;
         return;
     }
-    const int64_t q = (d.quotient + 1) / 2;
+    const int64_t q = d.quotient;
+    _RGAU.data = 0;
     S.value = encode(d.minus ? -q : q, d.minus);
     negative = d.minus;
     finish(pc + 1, d.excess || uint64_t(q) >= unit);
@@ -213,6 +225,7 @@ void URAL::CPU::transfer()
             return;
         }
         zone = _RGK.command.address;
+        if (boot) _RGK.data = zone; // M106 displays just the number while searching.
         phase = Phase::Search;
         return;
     }
@@ -242,9 +255,10 @@ void URAL::CPU::transfer()
         if (error == TapeError::None) {
             store(cursor, word, full);
             if (cursor == last) {
-                const unsigned next = boot ? 2 : pc + 1;
-                boot = false;
-                finish(next);
+                if (boot) {
+                    _RGK.data = 0220002;
+                    phase = Phase::Ready;
+                } else finish(pc + 1);
             } else cursor = (cursor + (full ? 2 : 1)) & 03777;
         }
     }
@@ -262,7 +276,10 @@ void URAL::CPU::advance()
         return;
     }
     printing = printMode == PRINT_MODE2 && !boot;
-    if (printing) printCommand();
+    if (printing) {
+        event("command", pc, _RGK.data);
+        printer.printTraceCommand(pc, _RGK);
+    }
     decoder = _RGK.command.opCode;
     const unsigned a = _RGK.command.address;
     unsigned next = pc + 1;
@@ -306,7 +323,7 @@ void URAL::CPU::advance()
         break;
     }
     case 021: if (negative) next = a; break;
-    case 022: next = a; break;
+    case 022: boot = false; next = a; break;
     case 023: if (switches & (1 << _RGK.triplets.t1)) ++next; break;
     case 031:
         cursor = a;
@@ -361,7 +378,7 @@ bool URAL::CPU::tact()
 
 void URAL::CPU::singleStep()
 {
-    if (phase >= Phase::Select || (phase == Phase::Ready && _RGK.command.opCode == 031)) {
+    if (boot || phase >= Phase::Select || (phase == Phase::Ready && printMode != PRINT_MODE1 && _RGK.command.opCode == 031)) {
         reason = Stop::GroupStep;
         return;
     }

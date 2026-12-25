@@ -25,6 +25,10 @@ _controlSwitchRegister(0),
 _ural(ural)
 {
 	widget.setupUi(this);
+    connect(widget.pushButton_4, &QPushButton::clicked, this, [this] {
+        _ural.clearPhi();
+        emit indicatorsChanged();
+    });
 	
 	widget.controlRegisterGroup->setId(widget.cra1, 0);
 	widget.controlRegisterGroup->setId(widget.cra2, 1);
@@ -117,6 +121,7 @@ void AuxControlsWidget::on_controlSwitchGroup_buttonClicked(QAbstractButton
 void AuxControlsWidget::on_blockPhiBtn_toggled(bool newVal)
 {
 	_ural.setPhiBlock(newVal);
+    emit indicatorsChanged();
 }
 
 void AuxControlsWidget::on_stopOnPhiBtn_toggled(bool newVal)
@@ -136,16 +141,14 @@ void AuxControlsWidget::on_printModeSwitch_toggled(bool newVal)
 
 void AuxControlsWidget::on_printMode1_toggled(bool newVal)
 {
-    if (newVal)
-        _ural.setPrintMode(URAL::PRINT_MODE1);
-    else
-        _ural.setPrintMode(URAL::PRINT_NONE);
+    if (newVal) widget.printMode2->setChecked(false);
+    _ural.setPrintMode(newVal ? URAL::PRINT_MODE1 : URAL::PRINT_NONE);
+    emit indicatorsChanged();
 }
 
 void AuxControlsWidget::on_printMode2_toggled(bool newVal)
 {
-    if (newVal)
-        _ural.setPrintMode(URAL::PRINT_MODE2);
-    else
-        _ural.setPrintMode(URAL::PRINT_NONE);
+    if (newVal) widget.printMode1->setChecked(false);
+    _ural.setPrintMode(newVal ? URAL::PRINT_MODE2 : URAL::PRINT_NONE);
+    emit indicatorsChanged();
 }

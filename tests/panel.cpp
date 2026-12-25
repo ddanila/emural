@@ -1,0 +1,131 @@
+// Drive the same widgets and timer connections as the interactive binary.
+#include <QApplication>
+#include <QTest>
+#include <QTextEdit>
+#include <fstream>
+#include <iostream>
+#include "console.hpp"
+
+#define REQUIRE(condition) do { if (!(condition)) { \
+    std::cerr << "Panel failure, line " << __LINE__ << " " #condition << '\n'; \
+    return 1; } } while (false)
+
+static void click(QWidget &panel, const QString &name)
+{
+    auto button = panel.findChild<QAbstractButton*>(name);
+    if (!button) qFatal("Missing control %s", qPrintable(name));
+    QTest::mouseClick(button, Qt::LeftButton);
+}
+
+static void enter(QWidget &panel, QString prefix, QString octal)
+{
+    for (int i=0; i<octal.size(); ++i)
+        click(panel, prefix + QString::number(octal.size()-i) + "_" + octal[i] + "button");
+}
+
+int main(int argc, char **argv)
+{
+    QApplication app(argc, argv);
+    Console m;
+    m.show();
+    QTest::qWait(50);
+    using Stop = URAL::CPU::Stop;
+    auto &c = m.cpu;
+    auto &p = m.panel;
+    auto &aux = m.controls;
+    enter(p, "addr", "222740");
+    click(p,"commandSetButton");
+    REQUIRE(c._RGK.data == 0222740);
+    c.drum[02740/2].halfWords.most = 0160101;
+    click(p,"singleStepButton");
+    REQUIRE(c.regSCHK() == 02740 && c._RGK.data == 0160101);
+    click(p,"commandResetButton");
+    click(p,"commandSetButton");
+    REQUIRE(c._RGK.data == 0);
+    enter(p, "reg", "223355045031");
+    click(p,"commandResetButton_4");
+    click(p,"adderSetButton");
+    REQUIRE(c._RGAU.data == 0623355045031ULL && c.S.value.sign() == 3);
+    auto text = m.printer.findChild<QTextEdit*>("textArea");
+    REQUIRE(text);
+    click(aux,"prinAdderBtn");
+    REQUIRE(QTest::qWaitFor([&]{return !m.printer.busy();}, 2500));
+    REQUIRE(text->toPlainText().contains("-937689432"));
+    click(p,"commandResetButton_3");
+    click(p,"adderSetButton");
+    REQUIRE(c.S.value.sign()==0);
+    click(p,"adderResetButton");
+    click(p,"adderSetButton");
+    REQUIRE(!c.snapshot().accumulator && !c._RGAU.data);
+    click(p,"resetButton");
+    c.drum[0].halfWords.least = 0220011;
+    click(aux,"ab1");
+    click(aux,"abUse");
+    click(p,"startButton");
+    REQUIRE(QTest::qWaitFor([&]{return c.snapshot().reason == Stop::Address;},1500));
+    REQUIRE(c.regSCHK()==1 && c._RGK.data==0220011);
+    click(aux,"abUse");
+    click(p,"pushButton_8");
+    click(p,"singleStepButton");
+    REQUIRE(c.regSCHK()==2);
+    click(p,"checkBox_19");
+    click(p,"singleStepButton");
+    REQUIRE(c.regSCHK()==2);
+    click(p,"checkBox_19");
+
+    c._RGK.data = 014200;
+    c.S.value.setMagnitude(1ULL<<34);
+    c.drum[0100].data = 1ULL<<34;
+    click(aux,"stopOnPhiBtn");
+    click(p,"singleStepButton");
+    REQUIRE(c.phi() && c.snapshot().reason==Stop::Overflow);
+    click(aux,"pushButton_4");
+    REQUIRE(!c.phi());
+    click(aux,"stopOnPhiBtn");
+
+    click(p,"resetButton");
+    c._RGK.data = 027540;
+    click(aux,"printMode1");
+    click(p,"singleStepButton");
+    REQUIRE(QTest::qWaitFor([&]{return !m.printer.busy();},2500));
+    REQUIRE(text->toPlainText().contains("02 7540"));
+    click(aux,"printMode1");
+    click(p,"resetButton");
+    c.setRegSCHK(01242);
+    c._RGK.data = 0200000;
+    click(aux,"printMode2");
+    click(p,"singleStepButton");
+    REQUIRE(QTest::qWaitFor([&]{return !m.printer.busy();},3000));
+    REQUIRE(text->toPlainText().contains("1242     200000000000"));
+    REQUIRE(text->toPlainText().endsWith("000000000000"));
+    click(aux,"printMode2");
+    QTest::keyPress(&p,Qt::Key_F6);
+    QTest::keyPress(&p,Qt::Key_F7);
+    REQUIRE(c.drum[0].data);
+    REQUIRE(QTest::qWaitFor([&]{return !c.drum[0].data;},1800));
+    QTest::keyRelease(&p,Qt::Key_F7);
+    QTest::keyRelease(&p,Qt::Key_F6);
+
+    click(p,"pushButton_4");
+    REQUIRE(QTest::qWaitFor([&]{return c.snapshot().reason==Stop::Tape;},1000));
+    REQUIRE(c.snapshot().tapeError==URAL::TapeError::Unavailable);
+    std::ifstream input("tests/loader.upt");
+    REQUIRE(m.drive.tape().load(input)==URAL::TapeError::None);
+    m.drive.refresh();
+    click(p,"checkBox_4");
+    click(p,"pushButton_4");
+    REQUIRE(QTest::qWaitFor([&]{return c.snapshot().tapeError==URAL::TapeError::Interlock;},1000));
+    click(p,"checkBox_4");
+    REQUIRE(QTest::qWaitFor([&]{return c.snapshot().reason==Stop::Halt;},30000));
+    REQUIRE(c.regSCHK()==012 && c.regDSHK()==037);
+    REQUIRE(c.drum[01724/2].data==0623355045031ULL);
+    enter(p, "addr", "025724");
+    click(p,"commandSetButton");
+    click(p,"singleStepButton");
+    REQUIRE(c._RGAU.data == 0623355045031ULL && c.S.value.sign() == 3);
+    text->clear();
+    click(aux,"prinAdderBtn");
+    REQUIRE(QTest::qWaitFor([&]{return !m.printer.busy();},2500));
+    REQUIRE(text->toPlainText().contains("-937689432"));
+    std::cout << "Panel, printer and timed loader passed\n";
+}

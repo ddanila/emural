@@ -262,6 +262,10 @@ public:
 
 		virtual void printCommand(uint16_t, URAL::HalfWord_t) = 0;
 
+        // Mode II uses extended instruction fields and octal results (Z10).
+        virtual void printTraceCommand(uint16_t a, HalfWord_t h) { printCommand(a,h); }
+        virtual void printTraceWord(Word_t w) { printWord(w); }
+
 		virtual void printResult(URAL::Word_t) = 0;
 
 		virtual void lineFeed() = 0;

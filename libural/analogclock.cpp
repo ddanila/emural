@@ -296,13 +296,13 @@ void TankClockWidget::mouseMoveEvent(QMouseEvent *event)
 {
 	int quantum = qMin(width(), height()) / 10;
 
-	if ((event->y() > rect().center().y() + 2*quantum) &&
-	    (event->y() < rect().center().y() + 3*quantum)) {
-		if ((event->x() > rect().center().x() - 4*quantum) &&
-		    (event->x() < rect().center().x() - 3*quantum))
+	if ((event->position().y() > rect().center().y() + 2*quantum) &&
+	    (event->position().y() < rect().center().y() + 3*quantum)) {
+		if ((event->position().x() > rect().center().x() - 4*quantum) &&
+		    (event->position().x() < rect().center().x() - 3*quantum))
 			this->setCursor(QCursor(Qt::PointingHandCursor));
-		else if ((event->x() > rect().center().x() + 3*quantum) &&
-			 (event->x() < rect().center().x() + 4*quantum))
+		else if ((event->position().x() > rect().center().x() + 3*quantum) &&
+			 (event->position().x() < rect().center().x() + 4*quantum))
 			this->setCursor(QCursor(Qt::PointingHandCursor));
 		else
 			this->setCursor(QCursor(Qt::ArrowCursor));
@@ -314,13 +314,13 @@ void TankClockWidget::mousePressEvent(QMouseEvent *event)
 {
 	int quantum = qMin(width(), height()) / 10;
 
-	if ((event->y() > rect().center().y() + 2*quantum) &&
-	    (event->y() < rect().center().y() + 3*quantum)) {
-		if ((event->x() > rect().center().x() - 4*quantum) &&
-		    (event->x() < rect().center().x() - 3*quantum))
+	if ((event->position().y() > rect().center().y() + 2*quantum) &&
+	    (event->position().y() < rect().center().y() + 3*quantum)) {
+		if ((event->position().x() > rect().center().x() - 4*quantum) &&
+		    (event->position().x() < rect().center().x() - 3*quantum))
 			_data._time.second();
-		else if ((event->x() > rect().center().x() + 3*quantum) &&
-			 (event->x() < rect().center().x() + 4*quantum))
+		else if ((event->position().x() > rect().center().x() + 3*quantum) &&
+			 (event->position().x() < rect().center().x() + 4*quantum))
                         if (_data._timeState == TankClockData::IDLE) {
                                 _data._timeState = TankClockData::STARTED;
                         } else if (_data._timeState == TankClockData::STARTED) {

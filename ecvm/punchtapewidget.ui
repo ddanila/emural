@@ -69,7 +69,7 @@
       <item>
        <widget class="QRadioButton" name="radioButton">
         <property name="text">
-         <string>Deciamal</string>
+         <string>Decimal</string>
         </property>
        </widget>
       </item>

@@ -1,0 +1,17 @@
+#!/bin/sh
+# Build both applications and exercise the panel without a desktop.
+set -eu
+cd "$(dirname "$0")/.."
+src=$PWD
+build=${BUILD_DIR:-"$src/build/qt"}
+mkdir -p "$build/panel"
+build=$(cd "$build" && pwd)
+(
+    cd "$build"
+    qmake6 "$src/emural.pro"
+    make -j"${JOBS:-3}"
+    cd panel
+    qmake6 "$src/ecvm/ecvm.pro" CONFIG+=panel_tests
+    make -j"${JOBS:-3}"
+)
+QT_QPA_PLATFORM=${QT_QPA_PLATFORM:-offscreen} "$build/panel/panel-tests"

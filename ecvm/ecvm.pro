@@ -72,3 +72,11 @@ message("Win32...")
 QMAKE_CXXFLAGS += -D__NO_INLINE__
 LIBS += -Wl,-rpath=../libural/release/ -L../libural/release/ ../libural/release/ural.dll
 }
+
+HEADERS += console.hpp
+panel_tests {
+    QT += testlib
+    TARGET = panel-tests
+    SOURCES -= main.cpp
+    SOURCES += ../tests/panel.cpp
+}

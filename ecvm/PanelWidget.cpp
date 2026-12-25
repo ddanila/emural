@@ -40,12 +40,38 @@ void PanelWidget::controlRegisterUpdated()
 
 void PanelWidget::updateRegisters()
 {
-	this->widget.controlRegisterPanel->setValue(_ural.controlRegister().data);
-	this->widget.adderRegisterPanel->setValue(_ural.S.data);
-	this->widget.programCounterPanel->setValue(_ural.regSCHK());
-	this->widget.arithmUnitRegisterPanel->setValue(_ural._RGAU.data);
-	this->widget.commandRegisterPanel->setValue(_ural._RGK.data);
-	this->widget.commandDecoderPanel->setValue(_ural.regDSHK());
-	this->widget.statusRegisterPanel->setValue(_ural.statusRegister());
-	this->widget.modesPanel->setValue(_ural.statusRegister() >> 8);
+    const auto s = _ural.snapshot();
+    widget.controlRegisterPanel->setValue(s.control);
+    widget.adderRegisterPanel->setValue(s.accumulator);
+    widget.programCounterPanel->setValue(s.pc);
+    widget.arithmUnitRegisterPanel->setValue(s.reg);
+    widget.commandRegisterPanel->setValue(s.command);
+    widget.commandDecoderPanel->setValue(s.decoder);
+    widget.statusRegisterPanel->setValue(s.status);
+    widget.modesPanel->setValue(s.status >> 8);
+    widget.debugPanel->setValue(s.debug);
+    using Stop = URAL::CPU::Stop;
+    widget.stopReasonsPanel->setValue(s.reason == Stop::Tape);
+    QString state;
+    switch (s.reason) {
+    case Stop::None: state = "Работа"; break;
+    case Stop::Manual: state = "Остановка"; break;
+    case Stop::Step: state = "Один такт"; break;
+    case Stop::Address: state = "Остановка по адресу"; break;
+    case Stop::Overflow: state = "Остановка по φ"; break;
+    case Stop::Halt: state = "Команда 37"; break;
+    case Stop::InvalidCommand: state = "Неизвестная команда"; break;
+    case Stop::GroupStep: state = "Для групповой операции нажмите Пуск"; break;
+    case Stop::WriteProtected: state = "Блокировка записи"; break;
+    case Stop::Tape:
+        switch (s.tapeError) {
+        case URAL::TapeError::Unavailable: state = "Нет перфоленты"; break;
+        case URAL::TapeError::MissingZone: state = "Зона не найдена"; break;
+        case URAL::TapeError::ShortZone: state = "Недостаточно данных в зоне"; break;
+        case URAL::TapeError::OddEnd: state = "Нечётный адрес полной ячейки"; break;
+        case URAL::TapeError::Interlock: state = "Остановка при обращении к НПЛ"; break;
+        default: state = "Ошибка формата перфоленты";
+        }
+    }
+    setWindowTitle("Урал — " + state);
 }

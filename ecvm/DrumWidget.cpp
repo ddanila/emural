@@ -18,7 +18,7 @@
 
 #include "DrumWidget.hpp"
 
-#include <cstring>
+#include <algorithm>
 
 #include <QResizeEvent>
 #include <QDebug>
@@ -52,7 +52,7 @@ void DrumWidget::resizeEvent(QResizeEvent *event)
 void DrumWidget::setPosition(int newVal)
 {
 	qDebug() << __PRETTY_FUNCTION__ << newVal;
-	this->_position = newVal;
+	this->_position = newVal & 03776;
 	this->updateView();
 }
 
@@ -91,10 +91,9 @@ void DrumWidget::on_drumView_cellChanged(int row, int col)
 
 void DrumWidget::on_clearButton_clicked()
 {
-	if (QMessageBox::question(this, QString::fromUtf8(u8"Очистка ОЗУ"),
-	    QString::fromUtf8(u8"Очистить все ячейки магнитного барабана?"),
-	    QString::fromUtf8(u8"Да"), QString::fromUtf8(u8"Нет")) == 0) {
-		std::memset(&this->_drum, 0, sizeof (this->_drum));
+    if (QMessageBox::question(this, "Очистка ОЗУ", "Очистить все ячейки магнитного барабана?",
+                              QMessageBox::Yes | QMessageBox::No, QMessageBox::No) == QMessageBox::Yes) {
+        std::fill_n(_drum, URAL::drumWordsNumber, URAL::Word_t{});
 		this->updateView();
 	}
 }

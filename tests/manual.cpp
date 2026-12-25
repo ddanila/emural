@@ -125,7 +125,14 @@ int main() {
     divi.c.drum[0100].data = 7*(sign/16);
     divi.at(0,074200);
     unsigned ticks = 0;
-    do { divi.c.tact(); ++ticks; } while (!divi.c.regSCHK() && ticks < 5);
+    do {
+        divi.c.tact();
+        ++ticks;
+        if (ticks==1) check("T50 initial difference",octals(3,sign-1-21*(sign/256)),
+                            octals(divi.c.S.value.sign(),divi.c.S.value.magnitude()));
+        if (ticks==3) check("T50 remainder",octals(0,7*(sign/16)),
+                            octals(divi.c.S.value.sign(),divi.c.S.value.magnitude()));
+    } while (!divi.c.regSCHK() && ticks < 5);
     check("T51 quotient",octals(0,13*(sign/16),0,0),divi.result());
     check("T46 division tacts","4",octals(ticks));
 
@@ -237,8 +244,12 @@ int main() {
     ostringstream traceLog;
     tape.c.setTrace(&traceLog);
     tape.c.initialStart();
-    for (int i=0; i<10; ++i) tape.c.tact(); // Select, seek and transfer seven halves.
-    check("Z18 boot", "2 310011 31 0",tape.state());
+    tape.run(2);
+    check("M106 boot search","1 2 31 0",tape.state());
+    tape.run(8); // Seek and transfer seven halves.
+    check("Smolnikov 103 boot branch", "1 220002 31 0",tape.state());
+    tape.c.tact();
+    check("Z18 boot", "2 310011 22 0",tape.state());
     tape.c.tact();
     tape.c.tact();
     check("Z19 seeking","4 10003 31 0",tape.state());
@@ -366,6 +377,13 @@ int main() {
     edge.put(6,1);
     edge.run(4);
     check("odd full end","1",octals(edge.c.snapshot().tapeError==Error::OddEnd));
+    Rig phase;
+    phase.c.S.value.setMagnitude(1);
+    phase.c.drum[0100].data = 7;
+    phase.at(0,074200);
+    phase.run(2);
+    // 2^17 = 18724 * 7 + 4. Last digit 0 leaves 4 - 7 = -3 unrestored.
+    check("T147 17 fraction bits","3 377777777774 0 0",phase.result());
     cerr << passed << " passed, " << failures << " unexpected\n";
     return failures != 0;
 }

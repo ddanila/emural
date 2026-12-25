@@ -32,6 +32,7 @@ signals:
 	void controlRegisterAddressChanged(size_t);
 
     void printMode(bool);
+    void indicatorsChanged();
 
 public:
 	

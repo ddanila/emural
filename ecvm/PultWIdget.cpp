@@ -18,16 +18,59 @@
 
 #include "PultWIdget.hpp"
 #include <QDebug>
-#include <QThread>
-
-#define TACT_SKIP 0
+#include <QKeyEvent>
 
 PultWIdget::PultWIdget(URAL::CPU &ural) :
-_tactSkip(TACT_SKIP),
 _ural(ural)
 {
 	widget.setupUi(this);
 	
+    connect(widget.pushButton_4, &QPushButton::clicked, this, [this] {
+        emit stop();
+        _ural.initialStart();
+        emit start();
+    });
+    connect(widget.pushButton_8, &QPushButton::clicked, this, [this] {
+        _ural.skip();
+        emit regsUpdated();
+    });
+    connect(widget.checkBox_19, &QCheckBox::toggled, this, [this](bool on) {
+        _ural.setRepeat(on);
+        emit regsUpdated();
+    });
+    widget.checkBox_19->setToolTip("Многократная выдача");
+    connect(widget.checkBox_20, &QCheckBox::toggled, this, [this](bool on) {
+        _ural.setHold(on);
+        emit regsUpdated();
+    });
+    connect(widget.checkBox, &QCheckBox::toggled, this, [this](bool on) {
+        _ural.setWriteProtect(on);
+        emit regsUpdated();
+    });
+    connect(widget.checkBox_4, &QCheckBox::toggled, this, [this](bool on) {
+        _ural.setTapeStop(on);
+        if (!on && _ural.snapshot().reason == URAL::CPU::Stop::Tape &&
+            _ural.snapshot().tapeError == URAL::TapeError::Interlock)
+            emit start();
+    });
+    eraseTimer.setSingleShot(true);
+    eraseTimer.setTimerType(Qt::PreciseTimer);
+    connect(&eraseTimer, &QTimer::timeout, this, [this] {
+        _ural.clearDrum();
+        emit regsUpdated();
+    });
+    for (auto *button : {widget.pushButton_6, widget.pushButton_7}) {
+        button->setToolTip("Стирание: удерживайте F6 и F7 одну секунду");
+        connect(button, &QPushButton::pressed, this, &PultWIdget::updateErase);
+        connect(button, &QPushButton::released, this, &PultWIdget::updateErase);
+    }
+    connect(widget.commandResetButton_3, &QPushButton::clicked, this, [this] {
+        widget.reg12group->button(_adderWord.triplets.t12 & 3)->click();
+    });
+    connect(widget.commandResetButton_4, &QPushButton::clicked, this, [this] {
+        widget.reg12group->button(_adderWord.triplets.t12 | 4)->click();
+    });
+
 	_commandButtons.push_back(this->widget.addr1group);
 	_commandButtons.push_back(this->widget.addr2group);
 	_commandButtons.push_back(this->widget.addr3group);
@@ -217,13 +260,13 @@ PultWIdget::~PultWIdget()
 
 void PultWIdget::on_singleStepButton_clicked()
 {
-    qDebug() << QThread::currentThread();
     emit singleStep();
 }
 
 void PultWIdget::on_resetButton_clicked()
 {
-	_ural.reset();
+    emit stop();
+    _ural.reset();
     emit regsUpdated();
 }
 
@@ -271,7 +314,7 @@ void PultWIdget::on_commandSetButton_clicked()
 
 void PultWIdget::on_adderSetButton_clicked()
 {
-    _ural.S.value = this->_adderWord.dPrec;
+    _ural.enter(_adderWord);
     emit regsUpdated();
 }
 
@@ -363,4 +406,40 @@ void PultWIdget::on_reg11group_idClicked(int id)
 void PultWIdget::on_reg12group_idClicked(int id)
 {
     _adderWord.triplets.t12 = id;
+}
+
+void PultWIdget::updateErase()
+{
+    if (widget.pushButton_6->isDown() && widget.pushButton_7->isDown())
+        eraseTimer.start(1000);
+    else
+        eraseTimer.stop();
+}
+
+void PultWIdget::keyPressEvent(QKeyEvent *key)
+{
+    if (key->key() != Qt::Key_F6 && key->key() != Qt::Key_F7)
+        return QWidget::keyPressEvent(key);
+    if (key->isAutoRepeat()) return;
+    (key->key() == Qt::Key_F6 ? widget.pushButton_6 : widget.pushButton_7)->setDown(true);
+    updateErase();
+}
+
+void PultWIdget::keyReleaseEvent(QKeyEvent *key)
+{
+    if (key->key() != Qt::Key_F6 && key->key() != Qt::Key_F7)
+        return QWidget::keyReleaseEvent(key);
+    if (key->isAutoRepeat()) return;
+    (key->key() == Qt::Key_F6 ? widget.pushButton_6 : widget.pushButton_7)->setDown(false);
+    updateErase();
+}
+
+void PultWIdget::changeEvent(QEvent *event)
+{
+    if (event->type() == QEvent::ActivationChange && !isActiveWindow()) {
+        eraseTimer.stop();
+        widget.pushButton_6->setDown(false);
+        widget.pushButton_7->setDown(false);
+    }
+    QWidget::changeEvent(event);
 }

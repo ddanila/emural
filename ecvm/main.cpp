@@ -16,69 +16,24 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include <cstdlib>
-#include <iostream>
-
-#include <QTimer>
 #include <QApplication>
-#include <QThread>
+#include <fstream>
+#include <iostream>
+#include "console.hpp"
 
-#include "DrumWidget.hpp"
-#include "PultWIdget.hpp"
-#include "PanelWidget.hpp"
-#include "AuxControlsWidget.hpp"
-#include "printdevice.hpp"
-#include "ural_cpu.hpp"
-#include "qural.hpp"
-#include "punchdrives.hpp"
-
-using namespace std;
-
-int main(int argc, char** argv)
+int main(int argc, char **argv)
 {
-	int		res;
-	QApplication	app(argc, argv);
-	
-	{
-		QtPrintDevice		pDevice;
-		QtPunchDrive		punchDrive;
-		URAL::CPU		ural(pDevice, punchDrive.tape());
-		DrumWidget		drumWidget(ural.drum);
-		PultWIdget		pultWidget(ural);
-		PanelWidget		panelWidget(ural);
-		AuxControlsWidget	auxControlWidget(ural);
-		URALWrapper		wrapper(ural, pDevice);
-
-
-		QObject::connect(&auxControlWidget, SIGNAL(controlRegisterAddressChanged(size_t)),
-				 &panelWidget, SLOT(controlRegisterUpdated()));
-		QObject::connect(&pultWidget, SIGNAL(regsUpdated()),
-				 &panelWidget, SLOT(updateRegisters()));
-		QObject::connect(&wrapper, SIGNAL(stopped()),
-				 &drumWidget, SLOT(updateView()));
-		QObject::connect(&pultWidget, SIGNAL(singleStep()),
-				 &wrapper, SLOT(singleStep()));
-		QObject::connect(&pultWidget, SIGNAL(start()),
-				 &wrapper, SLOT(start()));
-		QObject::connect(&pultWidget, SIGNAL(stop()),
-				 &wrapper, SLOT(stop()));
-		QObject::connect(&wrapper, SIGNAL(tactFinished()),
-				 &panelWidget, SLOT(updateRegisters()));
-		QObject::connect(&wrapper, SIGNAL(stopped()),
-				 &panelWidget, SLOT(updateRegisters()));
-		QObject::connect(&auxControlWidget, SIGNAL(printMode(bool)),
-				 &pDevice, SLOT(setMode(bool)));
-
-
-		drumWidget.show();
-		pultWidget.show();
-		panelWidget.show();
-		auxControlWidget.show();
-		pDevice.show();
-		punchDrive.show();
-
-		res = app.exec();
-	}
-	
-	return (res);
+    QApplication app(argc, argv);
+    std::ofstream trace;
+    Console machine;
+    if (argc == 3 && std::string(argv[1]) == "--trace") {
+        trace.open(argv[2]);
+        if (!trace) {
+            std::cerr << "Cannot open trace output\n";
+            return 1;
+        }
+        machine.cpu.setTrace(&trace);
+    }
+    machine.show();
+    return app.exec();
 }

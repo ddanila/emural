@@ -22,6 +22,7 @@
 #include "ui_PultWIdget.h"
 
 #include "controls.hpp"
+#include <QTimer>
 #include "ural_cpu.hpp"
 
 class PultWIdget : public QWidget
@@ -84,7 +85,11 @@ private slots:
 	
 private:
 	
-	uint8_t _tactSkip;
+	QTimer eraseTimer;
+    void updateErase();
+    void keyPressEvent(QKeyEvent*) override;
+    void keyReleaseEvent(QKeyEvent*) override;
+    void changeEvent(QEvent*) override;
 	
 	Ui::PultWIdget widget;
 	

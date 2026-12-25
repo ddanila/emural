@@ -82,6 +82,19 @@ void QtPrintDevice::printCommand(quint16 addr, URAL::HalfWord_t command)
     enqueue(QString("%1    ").arg(addr, 4, 8, QChar('0')) + commandToString(command));
 }
 
+void QtPrintDevice::printTraceCommand(quint16 address, URAL::HalfWord_t h)
+{
+    const QString sign = h.command.indexFlag ? "-" : " ";
+    const auto digits = quint64(h.data & 0377777) << 18;
+    enqueue(QString("%1    ").arg(address, 4, 8, QChar('0')) + sign +
+            QString::number(digits, 8).rightJustified(12, '0'));
+}
+
+void QtPrintDevice::printTraceWord(URAL::Word_t w)
+{
+    enqueue("         " + QString::number(w.data, 8).rightJustified(12, '0'));
+}
+
 void QtPrintDevice::printResult(URAL::Word_t word)
 {
     enqueue(prefix() + "    " + wordToString(word));
