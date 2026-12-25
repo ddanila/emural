@@ -155,7 +155,9 @@ Z11 p. 10. The rule above the example says an enabled key executes the
 successor. The example says key 6 **on** at 0127 (23 0006) skips
 0130 (22 0214) and reaches 0131 (37 7422), stopping with the contents
 of 7422 in S. Off takes the jump to 0214. Tests use the example.
-The general rule remains disputed.
+Smolnikov M119–120 independently confirms the example. Follow enabled
+= skip, preserving the contradictory sentence in the transcription.
+M121 specifies that 37 loads the operand and stops at the next command.
 
 ## Printing
 
@@ -192,3 +194,25 @@ reading. Z18–20 describe the following sequence.
 4. After 0005, the group at 0006 reads zone 4 decimal data with
    31 5724 / 01 0004 / 00 7402. Continue at 0011 and stop.
    Z20 recommends stop on punched access after loading.
+
+
+## Supplementary evidence for the implementation
+
+M refers to [selected Smolnikov passages](transcriptions.md) checked
+against the edition in SHA256SUMS. M99 specifies m−2 when positioning
+for a listing whereas Z8 gives 22 K+0. The implemented operator sequence
+follows Z8. M100–101 confirm the print pair and direct-code output.
+M102–105 cover retention of the counter, keys and drum inspection.
+
+M103 lists the hardware equivalent of 31 0002 / 01 0002 / 00 0010 /
+22 0002. M106 gives counter 0001 and command display 00 0002 while
+searching for the initial zone. M139–141 describe the group format.
+The first address selects full or short transfer, the last is inclusive
+and may precede the first across drum wrap. Decimal input requires an
+even end address.
+
+T142–151, figures 8.35–8.39. T145 detects equality via negative zero.
+T147 gives the sign and 17 fraction positions in tact two, followed
+by 18 more in tact three. T149 describes the rounding pulse, sets φ
+for equality and clears the register in tact four. T151 describes the
+negative-result correction. See the [audit](audit.md) for model limits.

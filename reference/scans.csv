@@ -140,16 +140,16 @@ T,138,126,8.5,,unchecked,
 T,139,127,8.5,,unchecked,
 T,140,128,8.5,,unchecked,
 T,141,129,8.5,,unchecked,
-T,142,130,8.5,,unchecked,
-T,143,-,8.5,F8.35?,unchecked,low confidence
-T,144,131,8.5,F8.36?,unchecked,low confidence
-T,145,132,8.5,,unchecked,
-T,146,133,8.5,F8.37,unchecked,low confidence
-T,147,134,8.5,,unchecked,
-T,148,135,8.5,F8.38?,unchecked,
-T,149,136,8.5,,unchecked,
-T,150,137,8.5,F8.39?,unchecked,
-T,151,138,8.5,,unchecked,
+T,142,130,8.5,,partial,
+T,143,-,8.5,F8.35,partial,low confidence
+T,144,131,8.5,F8.36,partial,low confidence
+T,145,132,8.5,,partial,
+T,146,133,8.5,F8.37,partial,low confidence
+T,147,134,8.5,,partial,
+T,148,135,8.5,F8.38?,partial,
+T,149,136,8.5,,partial,
+T,150,137,8.5,F8.39?,partial,
+T,151,138,8.5,,partial,
 T,152,-,8.5,F8.40?,unchecked,low confidence
 T,153,139,8.5,F8.41,unchecked,low confidence
 T,154,140,8.5,,unchecked,

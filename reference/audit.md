@@ -1,110 +1,94 @@
-# EMURAL manual audit
+# EMURAL manual audit and regression guide
 
-Baseline [03e1100](https://github.com/ddanila/emural/tree/03e1100).
-See the [reference](manuals.md), [checked Russian text](transcriptions.md)
-and [scan IDs](scans.csv). This pass changes no emulator behaviour.
+The [original audit](https://github.com/ddanila/emural/blob/8e10ced/reference/audit.md)
+recorded 21 passes and 16 known discrepancies. **All 16 are now ordinary
+passing checks.** The [engineering reference](manuals.md) and
+[checked readings](transcriptions.md) distinguish source evidence from
+implementation decisions. T and Z refer to the [register](scans.csv).
+M denotes supplementary Smolnikov scans.
 
-## Reproduce
+Run `./tests/manual.sh` for the register, fixture comparison and 74
+headless checks. Every mismatch fails the run. Run `./tests/qt.sh` for
+a Qt 6 build and panel test. Neither command needs the books, network
+or OCR models. For local edition checks use `python3 reference/check.py --local`.
+The [CI jobs](../.github/workflows/regression.yml) run the CPU with GCC
+and Clang sanitizers and the interactive code with Qt's offscreen platform.
 
-From the checkout run `./tests/manual.sh` with Python 3 and a C++11
-compiler. Set `CXX=clang++` to select Clang. No Qt, models, network or
-books are needed. The script checks the register and builds the
-[fixture](../tests/manual.cpp) with the production CPU and word code
-in a temporary directory. CPU debug output is captured separately.
-Each result prints its scan, expectation and observation in octal
-without leading zeros. State tuples are counter, command, decoder,
-stopped. Arithmetic tuples are sign pair as a number (3 means binary
-11), low 35 bits, ω, φ. C and W are command and word callbacks.
+## Resolution of the 16 observations
 
-**21 PASS and 16 XFAIL** on the audited revision. An XFAIL requires an
-exact observed value. Changes to a known mismatch, unexpected passes,
-or new failures exit nonzero. After reviewing a fix, remove the last
-argument of that check and retain the documentary target. Counts refer
-to observations, several of which can share a cause.
+| Evidence | Original failures | Current behaviour and test |
+| --- | ---: | --- |
+| T37, T69 | 3 | Negative overflow sets both ω and φ. Immediate constants set ω according to sign. |
+| T43, T45 | 2 | 05 takes R and accumulates the product in S. 06 takes S and replaces it. The negative product and half squared match. |
+| T46–51, T142–151 | 2 | Four tacts, held PC, correct rounding. Check the first difference, third-tact remainder and final 13/16. |
+| Z7–8 | 2 | Unblocked overflow selects 0305 and 02 7304 together before continuing or stopping. Both blocked cases still select 0304. |
+| Z11, Z20, M121 | 2 | 37 loads the operand, selects the successor and stops. Tested with both zero and nonzero data. |
+| Z8–10, M99–101 | 2 | Mode I lists across a jump. Mode II emits the first instruction and its own result, including after console positioning. |
+| Z18–20, M103, M106, M139–141 | 3 | Decoder 31 stays selected. Odd 0011 receives the first zone-3 half without damaging 0010. Replay reaches the halt after zone 4. |
 
-The tests use independent zero-initialized fixtures, reset after
-construction and a cleared drum. They inject the documented keyboard
-values at the CPU boundary. Tests with synthetic data include the
-address stop, two signs for 21, ½ + ½, ½ × ½, constants ±1 aligned
-to bit 19, and ½ ÷ ¼ for Z7. The switch-6 test follows the example.
-The CPU's decoder 07 is retained for the overflow stop. Z7 also permits
-00. A change to that variant would require review.
+### Why several fixtures changed
 
-## CPU findings
+* Z7 now waits four tacts before checking either unblocked or blocked
+  behaviour. T147 separates the sign and 17 quotient bits from the
+  remaining 18 bits. T149 places rounding across tacts three and four.
+  A separate 1/7 case distinguishes 17 from 18 intermediate digits.
+* Z8–10 position the counter with 22 before enabling printing. Two
+  listing tacts produce two entries. Mode II checks both complete pairs,
+  including the direct-code minus zero from subtracting equal magnitudes.
+* The [tape generator](../tests/loader.py) supplies Z18's seven words
+  and first stop instruction. Remaining zone-3 words are zero. Zone 4
+  starts with Z13's packed example and uses synthetic positive values
+  through the inclusive end. The test no longer preloads the drum.
+  Search, transfer and the simulated 22 0002 are observable separately.
+* A fixed seed supplies 2,048 operand pairs for independent integer
+  checks of 01, 03, 05, 06 and proper-fraction 07. Directed tests cover
+  both zeros, overflow directions, equality, a zero divisor, large
+  ratios, reset, address wrap and manual examples.
 
-Confirmed means agreement for the stated observation. Partial means
-some phases or inputs remain outside the check. Missing means no
-implementation found on this path. Contradictory means the observed
-result disagrees. Unresolved marks a question about the source or its
-interpretation. Function names below refer to
-[CPU](../ecvm/ural_cpu.cpp), [declarations](../ecvm/ural_cpu.hpp),
-[word layout](../libural/ural.hpp) and
-[fixed-point operators](../libural/fixed_coding.hpp).
+## Implementation and limits
 
-| Evidence | Status | Implementation and observation |
-| --- | --- | --- |
-| T5–11, Z6, Z12, Z15 | Confirmed for ordinary step and breakpoint | execute sets the decoder then fetch loads the next half. 22 2740 steps to 2740. The enabled address stop leaves the selected command pending. |
-| T12–15, T21–22, T46–48 | Partial | [qural.cpp](../ecvm/qural.cpp) requests 10 ms timer ticks. No drum phase or pulse sequencing in tact. div_07 advances in one call instead of four. |
-| T33, T37–40 | Partial | sum1_01 detects positive overflow. sub1_03 and sub2_04 reproduce both table results. T37 gives the correct negative overflow bits and φ, but ω=0. The sign comparison accepts only 3 and misses 2. |
-| T41–46 | Contradictory | mul1_05 gives sign 2, low bits 243777777632, ω=0, φ=1 on T45. SignedMagnitude right-shift assignment discards the shifted value. mul2_06 overwrites the loaded operand with S and multiply consumes a separate multiplier register. Half squared gives zero on a fresh machine. Check both paths independently. |
-| T50–51 | Contradictory | div_07 yields 317777777777 instead of 320000000000. The final rounding block is commented out. |
-| T52–65 | Missing | CPU dispatch has no 10–15 handlers, including two-tact normalization. Unknown commands advance the counter. |
-| T68–69, Z13–15 | Partial | mov_16 round-trips the negative packed value and patches the odd half without changing the even half. loadR_17 checks magnitude for zero. load_20 sets ω for positive and clears it for negative, opposite to T69. |
-| Z6–8 | Partial | jmp_21 follows ω both ways. Both blocked φ cases work at the first successor. fetch reads 0304 before processing φ. Unblocked continue increments to 0305 but leaves 22 0320 pending. Stop leaves both registers at 0304 instead of 0305. |
-| Z11 | Unresolved for 23, missing for 37 | cjmp_23 agrees with the example in both positions. No handler for 37. At 0131 the CPU continues and leaves S zero instead of stopping with the test contents 123. |
-| Z8–10 | Contradictory | In I the CPU executes the listed command. A jump at 0562 prints 0600 instead of listing 0562 and 0563. In II steady-state callbacks pair a prefetched command with its eventual result. Enabling after positioning at 1242 emits W0 then C1243, losing the first command line. |
-| Z9 | Missing | The full-cell punch loop needs 25, 24 and 37 in addition to the registered 02 and 32. |
+**Execution.** [The CPU](../ecvm/ural_cpu.cpp) advances one bounded
+step per running call to `tact()`. Inspect `snapshot()` between calls.
+`singleStep()` advances one tact and rejects group execution. Stop
+reasons distinguish halt, manual, step, address, overflow, write
+protection, tape and unsupported commands. A new overflow event controls
+the next fetch independently of the latched indicator. The main Z7
+variant uses K+2 and retains decoder 07. Early-machine 0001 is deferred.
+The M119–120 reading supports the existing enabled-key skip for 23.
 
-### Tape replay
+**Arithmetic.** The model uses integer fixed point and six extra product
+bits. Internal division uses magnitude remainders and a separate sign.
+For a zero divisor the emulator signals overflow with zero magnitude.
+For ratios at least two the result is out of range. The emulator retains
+a single excess bit and bounds the remainder. These fallback values
+lack a verified historical quotient. Exact register transitions within
+a tact and electrical pulse shapes are outside this model.
 
-Z18–20. The fixture supplies the seven zone-2 words because there is no
-initial-start CPU entry point. Zone 3 starts with 37 0000. Unspecified
-payload is zero-filled, including zone 4. Search completes synchronously.
-No transport or decimal decoding is claimed. The continuous replay is
-bounded to eight calls (two three-line groups, separator and halt).
+**Tape.** [PunchTape](../libural/ural.cpp) reads eleven decimal track
+digits per line. A zone marker introduces three octal digits with 2
+added to the first, followed by two blank intervals. The reader also
+accepts legacy input without blanks, so two leading blank data frames
+are ambiguous on such tapes. Search scans the mounted file at most once.
+The CPU uses one step per transferred frame, a scheduling approximation.
+A full address advances by two halves and requires even endpoints.
+Odd endpoints stop with a diagnostic instead of hanging as described
+in M141. Missing, truncated and malformed media have separate checks.
+The punched access switch pauses before search. Release resumes it.
 
-* **Contradictory.** group_31 and groupTapeRead_01 reach zone 3 and
-  counter 0004 but the decoder shows 01 in place of 31. The enum assigns
-  both active group states the same value. Check legal transitions and
-  register holds with a delayed reader.
-* **Contradictory.** groupTapeReadEnd_00 writes odd addresses to the
-  high half. Fetch and mov_16 use the low half for odd addresses.
-  The first zone-3 word replaces 0010, leaving 0011 empty. The second
-  group then consumes a different third line. The bounded replay requests
-  zones 2, 3 and 4 and never stops.
-* **Partial.** An isolated intact second group selects zone 4 and
-  advances to 0011. Its transfer loop always calls readHalfWord.
-  [QtPunchDrive](../ecvm/punchdrives.cpp) has a separate readWord
-  decoder. Check a nonzero packed input and end addresses before
-  deciding the correct full-cell stride.
-* **Missing.** Injecting 37 0000 at 0011 independently confirms the
-  missing stop even with a correct load.
+**Panel.** [Qt tests](../tests/panel.cpp) drive the keyboard, sign
+buttons, release, transfer, step, pause at address, skip, repeat,
+overflow stop and indicator clear, timed double erase, printer and
+loader. One Qt event loop serializes UI actions and tacts. The 10 ms
+timer waits while the printer drains its queue at 640 ms per line.
+Headless calls never sleep. The panel title reports the stop cause.
+The control display currently shows the containing word for either
+half. The reset inhibit approximates retention of the command register.
+Initial reset is a deterministic emulator reset and also clears S and R.
+The drum editor is a separate debugging interface.
 
-## Console wiring review
-
-These are static findings. The fixtures do not drive Qt widgets.
-[main.cpp](../ecvm/main.cpp) connects the panel, wrapper, display and
-printer. The following checks distinguish visible switches from CPU effects.
-
-| Evidence | Status | Path and follow-up |
-| --- | --- | --- |
-| Z4–5, Z23 | Missing | [PowerPultWidget](../ecvm/PowerPultWidget.cpp) sets up the UI. No linked mains, heater, anode or meter sequence found. setSupplyVoltage computes a state but tact does not gate execution on it. |
-| Z4–6, Z19 | Partial | [PultWIdget](../ecvm/PultWIdget.cpp) routes reset, run, stop and step. reset clears S, R, command, counter and flags, leaves group state alone. No cyclic register reset demonstrated. clearDrum works directly. No timed dual erase, drum inhibit, skip, repeat, command-reset inhibit or division service selector found on the active path. singleStep calls tact even for groups. |
-| Z5, Z16–20 | Missing | No initial-start sequence, stop-before-access interlocks, magnetic write inhibit or independent Якорь dry run found in the CPU/drive path. |
-| Z12–15 | Partial | Command И copies the keyboard word. Both release handlers clear keyboard buffers. Accumulator И sets only S. Verify R and sign buttons on a live panel. Conversion tests explicitly seed R. |
-| Z6–8, Z11–12 | Partial | [AuxControlsWidget](../ecvm/AuxControlsWidget.cpp) maps address enable to bit 11 and keys to bits 1–7. It passes both φ toggles. No independent overflow indicator reset found. Control address masks 04000 and drops parity, always returning a full word. Check short-cell display against hardware. |
-| Z15–16, Z22 | Partial | [PanelWidget](../ecvm/PanelWidget.cpp) refreshes six registers, status and modes. The CPU exposes ω, φ and stop. No complete source for the other operating, stop-cause or maintenance lamps found. |
-| Z8–11 | Partial | AuxControlsWidget selects modes I/II and one-shot printAdder. [QtPrintDevice](../ecvm/printdevice.cpp) formats octal and packed decimal with doubled final triplet. commandToString masks the high address digit with 3, losing 04000 in 027540. Verify printed text and the two physical selectors separately from callback order. |
-
-## Evidence still needed
-
-1. **Z11.** Compare another 23 example or an original control circuit
-   against both switch positions before changing the branch polarity.
-2. **T36 p. 35.** The second operand's memory sign looks like 0 while
-   its sign trigger is 1 and the addition row is complemented. Compare
-   another copy before adopting the operand as a regression vector.
-3. **T164–169.** Locate p. 149 and figure 8.47 in another copy before
-   inferring pulse-level normalization from adjacent figures.
-4. **T6, T46, Z7.** Check the top command bit and equal-magnitude
-   division against the detailed circuits. Distinguish the early 0001
-   overflow variant from the later skip sequence when identifying a model.
+**Remaining work.** Operations 10–15, 24–26, indexed addressing,
+magnetic tape, output punching, power and maintenance circuitry, the
+division service selector and complete lamp coverage remain open.
+Unsupported instructions stop with a diagnostic. Check T36's ambiguous
+memory sign, T164–169's missing p. 149 and the M99/Z8 disagreement on
+the initial listing offset before expanding fidelity.
