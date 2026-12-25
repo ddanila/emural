@@ -148,8 +148,91 @@ def functions(key,d,v):
                 a.result("product",pos*neg)
     return a,check
 
+def numbers(key,d,v):
+    a=Exercise(key,v,key in ("E09","E13","E14"))
+    if key=="E09":
+        xs=list(map(Q,d["values"]))
+        require(xs,"empty range")
+        a.array("seq",xs,"real",True)
+        a.scalar("last",len(xs)-1)
+        a.alloc("low high x y delta odd even prev span larger lagged","real")
+        a.alloc("positive changes")
+        a.module_text("main",template(key+"/main"))
+        a.module_text("lag",template(key+"/lag"))
+        def check():
+            a.result("span",max(xs)-min(xs))
+            a.result("larger",max(sum(xs[::2]),sum(xs[1::2])))
+            a.result("positive",sum(x>0 for x in xs))
+            a.result("changes",sum(x*y<0 for x,y in zip(xs,xs[1:])))
+            a.result("lagged",sum(x*y for x,y in zip(xs,xs[3:])))
+    elif key=="E10":
+        xs=d["values"]
+        base=a.array("seq",xs,header=True)
+        a.scalar("bound",d["epsilon"])
+        a.alloc("prod x even blocked acc prefix address")
+        a.module_text("main",template(key+"/main"))
+        def check():
+            evens=[x for x in xs if x%2==0]
+            a.result("even",sum(evens))
+            a.result("address",next((base+i for i,x in enumerate(xs) if x%2),0))
+            pref=[]
+            for x in evens:
+                if math.prod(pref)*x>d["epsilon"]:break
+                pref.append(x)
+            a.result("prefix",sum(pref))
+    elif key in ("E11","E12"):
+        n=d["n"]
+        require(type(n) is int and 0<=n<=(13 if key=="E11" else 37),"integer range")
+        a.scalar("n",n)
+        a.scalar("answer",1,"word")
+        if key=="E11":
+            a.alloc("acc empty","word")
+        else:
+            m=d["m"]
+            require(0<=m<=n,"combination range")
+            a.scalar("m",m)
+            a.array("row",[1]+[0]*m,"word")
+        a.module_text("main",template(key+"/main"))
+        def check():a.result("answer",math.factorial(n) if key=="E11" else math.comb(n,m))
+    else:
+        x=Q(d["x"])
+        require(abs(x)<=(Q(3,4) if key=="E13" else 3) and 0<Q(d["epsilon"])<=Q(1,1000000) and 1<=d["limit"]<=128,"series domain")
+        a.scalar("x",x,"real")
+        a.scalar("eps",d["epsilon"],"real")
+        a.scalar("limit",d["limit"])
+        a.alloc("order nextorder oddorder factor sinval cosval atanval term cosine error other gap","real")
+        groups=["sin","cos","atan"] if key=="E13" else ["joint"]
+        for idx,g in enumerate(groups):
+            joint=g=="joint"
+            init="'nil -> order."
+            terms=""
+            trace="'term sign 'zero -> error."
+            if g in ("sin","joint"):
+                init+="\n'x -> sinval. 'x -> term."
+                terms+="'term * 'factor / 'nextorder / 'oddorder -> term.\n'sinval + 'term -> sinval.\n"
+            if g in ("cos","joint"):
+                cell="cosine" if joint else "term"
+                init+=f"\n'unit -> cosval. 'unit -> {cell}."
+                terms+=f"'{cell} * 'factor / 'nextorder / 'oddorder -> {cell}.\n'cosval + '{cell} -> cosval."
+                if joint:trace+="\n'cosine sign 'zero -> other.\nfloat\n'other - 'error -> gap.\nfixed\nif 'gap <= 'nil then ready.\n'other -> error.\nready:"
+            if g=="atan":
+                init="'unit -> order. 'x -> term. 'x -> atanval."
+                terms=template(key+"/atan")
+            if g in ("sin","joint"):terms=terms.replace("/ 'nextorder / 'oddorder","/ 'oddorder / ('oddorder + 'unit)",1)
+            text=template("series").replace("@init",init).replace("@terms",terms).replace("@trace",trace+"\nprint 'error.")
+            a.module_text(g,text+("overlay "+groups[idx+1] if idx+1<len(groups) else "@done"))
+        def check():
+            a.result("sinval",math.sin(x))
+            a.result("cosval",math.cos(x))
+            if key=="E13":a.result("atanval",math.atan(x))
+            errors=[float(fp.unpack(int(w,8))) for w in a.printer]
+            require(len(errors)==a.get("iterations") and sum(t<=float(Q(d["epsilon"])) for t in errors)==len(groups),"series convergence")
+            a.prints(errors)
+    return a,check
+
 def prepare(key,d,v):
     if key<="E07":return functions(key,d,v)
+    if key<="E14":return numbers(key,d,v)
     raise ValueError(key)
 
 def dataset(key,variant):

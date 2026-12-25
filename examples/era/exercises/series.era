@@ -1,0 +1,22 @@
+float
+'nil - 'x * 'x -> factor.
+fixed
+@init
+0000 -> i.
+loop: float
+'order + 'unit -> nextorder.
+'nextorder + 'unit -> oddorder.
+@terms
+'oddorder -> order.
+fixed
+0001 + 'iterations -> iterations.
+0001 + 'i -> i.
+@trace
+float
+'error - 'eps -> gap.
+fixed
+if 'gap <= 'nil then finish.
+if 'limit <= 'i then fail.
+goto loop.
+fail: 0002 -> status. halt.
+finish:

@@ -1,0 +1,11 @@
+0001 -> i.
+loop: if 'i <= 'n then multiply.
+@done
+multiply: 'empty -> acc.
+'i -> k.
+add: 'acc + 'answer -> acc.
+'k - 'one -> k.
+if 'k abs!= 'zero then add.
+'acc -> answer.
+0001 + 'i -> i.
+goto loop.

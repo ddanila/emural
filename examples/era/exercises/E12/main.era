@@ -1,0 +1,13 @@
+# Update Pascal's row backwards so each add uses the previous row.
+0001 -> i.
+loop: if 'i <= 'n then update.
+'('rowptr + 'm + 'm) -> answer.
+@done
+update: 'm -> k.
+add: if 'k abs!= 'zero then sum.
+0001 + 'i -> i.
+goto loop.
+sum: 'rowptr + 'k + 'k -> p.
+''p + '('p - 'one - 'one) -> 'p.
+'k - 'one -> k.
+goto add.
