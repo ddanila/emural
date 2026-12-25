@@ -1,0 +1,11 @@
+rowloop: 'x + 'k -> rowid.
+call 'rowid 0160 link.
+row + 'y -> sample.
+inner -1 0024.
+''sample * ''wp + 'total -> total.
+0001 + 'sample -> sample.
+0001 + 'wp -> wp.
+end1.
+0001 + 'k -> k.
+if 'k <= 'twenty then rowloop.
+overlay output

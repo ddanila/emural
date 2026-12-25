@@ -15,7 +15,7 @@ import ural
 from era_data import DEFAULT, ROOT, prepare, require
 
 
-def execute(runner, folder, program):
+def execute(runner, folder, program, overlay=False):
     dump = folder / (program + ".final")
     cmd = [
         runner,
@@ -23,10 +23,10 @@ def execute(runner, folder, program):
         "--dump-drum",
         dump,
         "--max-tacts",
-        "10000000",
+        "60000000" if overlay else "10000000",
         "--stop-phi",
     ]
-    if program == "reload.upt":
+    if overlay or program == "reload.upt":
         cmd += ["--magnetic", folder / "native.umt"]
     p = subprocess.run(cmd, check=False, capture_output=True, text=True, timeout=30)
     require(p.stdout, p.stderr)
@@ -91,6 +91,10 @@ def build(name, d, folder, runner, literal=False):
 
 
 def _check_job(name, d, folder, runner, literal):
+    if name in ("weights", "linear", "schedule", "square"):
+        import era_overlay
+
+        return era_overlay.build(name, d, folder, runner, literal)
     layout, src = prepare(name, d, literal)
     source = folder / "application.era"
     source.write_text(src)

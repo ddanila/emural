@@ -6,7 +6,12 @@ from pathlib import Path
 import era_float as fp
 
 ROOT = Path(__file__).resolve().parents[1] / "examples/era/apps"
-DEFAULT = {"lookup": "grid", "sigma": "table", "production": "chain"}
+DEFAULT = {
+    "weights": "general",
+    "lookup": "grid",
+    "sigma": "table",
+    "production": "chain",
+}
 UNIT = 1 << 17
 
 

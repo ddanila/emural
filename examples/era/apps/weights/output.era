@@ -1,0 +1,11 @@
+'total -> (results + 'iterations).
+print 'total.
+0001 + 'iterations -> iterations.
+0001 + 'y -> y.
+if 'y <= 'maxy then again.
+0000 -> y.
+0001 + 'x -> x.
+if 'x <= 'maxx then again.
+halt.
+again:
+overlay main
