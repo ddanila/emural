@@ -114,7 +114,7 @@ public:
 
     SignedMagnitude &operator >>=(int v)
     {
-        this->_magnitude >> v;
+        this->_magnitude >>= v;
         return *this;
     }
 
@@ -133,7 +133,7 @@ private :
      */
     base	_sign:1;
 
-static_assert ((sizeof (base) * 8) >= (bits+2), u8"Неверное число бит");
+static_assert ((sizeof (base) * 8) >= (bits+2), "Неверное число бит");
 };
 
 /**
@@ -224,7 +224,7 @@ public:
 	base	_carry:1;
 private :
 	
-static_assert ((sizeof (base) * 8) >= (bits+4), u8"Неверное число бит");
+static_assert ((sizeof (base) * 8) >= (bits+4), "Неверное число бит");
 };
 
 };
@@ -279,7 +279,7 @@ FixedPointFraction<base, bits>::SignedMagnitude::
 	
 	if (this->_sign == 0)
 		res = double(this->_magnitude) / (1ull << bits);
-	else if (this->_sign == 3)
+	else if (this->_sign == 1)
 		res = -double(this->_magnitude) / (1ull << bits);
 	else
 		res = NAN;
@@ -304,13 +304,7 @@ FixedPointFraction<base, bits>::ModOnesComplement::operator -() const
 {
 	ModOnesComplement result;
 	
-	if (this->_sign == 0)
-		result._sign = 3;
-	else if (this->_sign == 3)
-		result._sign = 0;
-	else
-		throw std::overflow_error(u8"Недопустимый знак");
-	
+	result._sign = _sign ^ 3;
 	result._magnitude = ~this->_magnitude;
 	result._carry = 0;
 	
@@ -322,13 +316,14 @@ typename FixedPointFraction<base, bits>::ModOnesComplement&
 FixedPointFraction<base, bits>::ModOnesComplement::operator +=(const
     ModOnesComplement &other)
 {
-	reinterpret_cast<base&>(*this) += reinterpret_cast<const base&>(
-	    other);
-	if (this->_carry) {
-		reinterpret_cast<uint64_t&>(*this) += 1;
-		this->_carry = 0;
-	}
-	
+    // End-around carry across the fraction and both sign positions.
+    constexpr base mask = (base(1) << (bits + 2)) - 1;
+    base sum = (base(_sign) << bits) + _magnitude +
+               (base(other._sign) << bits) + other._magnitude;
+    sum = (sum & mask) + (sum >> (bits + 2));
+    _magnitude = sum;
+    _sign = sum >> bits;
+    _carry = 0;
 	return (*this);
 }
 
@@ -391,13 +386,8 @@ template <typename base, size_t bits>
 FixedPointFraction<base, bits>::SignedMagnitude::SignedMagnitude(
     const ModOnesComplement &other)
 {
-	if (other.sign() == 0) {
-		this->_sign = 0;
-		this->_magnitude = other.magnitude();
-	} else if (other.sign() == 3) {
-		this->_sign = 1;
-		this->_magnitude = ~other.magnitude();
-	}
+    _sign = other.sign() >> 1;
+    _magnitude = _sign ? ~other.magnitude() : other.magnitude();
 }
 
 template <typename base, size_t bits>
@@ -416,20 +406,14 @@ FixedPointFraction<base, bits>::ModOnesComplement::
 ModOnesComplement(signed_base val) :
 _carry(0)
 {
-	if (val < 0)
-		val = -val;
-
-	_magnitude = base(val);
-	if (val < 0)
-		_sign = 3;
-	else
-		_sign = 0;
+    _sign = val < 0 ? 3 : 0;
+    _magnitude = val < 0 ? ~(base(0) - base(val)) : base(val);
 }
 
 template <typename base, size_t bits>
 FixedPointFraction<base, bits>::SignedMagnitude::
 SignedMagnitude(signed_base val) :
-_magnitude(std::abs(val))
+_magnitude(val < 0 ? base(0) - base(val) : base(val))
 {
 	if (val < 0)
 		_sign = 1;

@@ -42,7 +42,7 @@ int main(int argc, char** argv)
 	{
 		QtPrintDevice		pDevice;
 		QtPunchDrive		punchDrive;
-		URAL::CPU		ural(pDevice, punchDrive);
+		URAL::CPU		ural(pDevice, punchDrive.tape());
 		DrumWidget		drumWidget(ural.drum);
 		PultWIdget		pultWidget(ural);
 		PanelWidget		panelWidget(ural);

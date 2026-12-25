@@ -17,532 +17,354 @@
  */
 
 #include "ural_cpu.hpp"
+#include <algorithm>
+#include <ostream>
 
-#include <cstdlib>
-#include <ctime>
-#include <cstring>
-#include <cassert>
+namespace {
+constexpr uint64_t unit = 1ULL << 35;
 
-#include <iostream>
-
-URAL::CPU::CPU(IPrintDevice &pDevice, IExtMemoryDevice &punchReader) :
-	S(0),
-	_controlSwitchRegister(0),
-	_reg_SCHK(0),
-	_DSHK(0),
-	_controlRegisterAddress(0),
-	_powerState(OFF),
-	_phiBlock(false),
-	_phiStop(false),
-	_printMode(PRINT_NONE),
-	_printDevice(pDevice),
-	_punchReader(punchReader),
-	_opState(OP_IDLE)
+// Encode a scaled signed value including the overflow position.
+URAL::AdderWord encode(int64_t n, bool minusZero = false)
 {
-	std::srand(std::time(NULL));
-
-	// Инициализация массива указателей на функции-члены операций
-	std::memset(this->commands, 0, sizeof (this->commands));
-	this->commands[OP_IDLE][000] = &CPU::noop_00;
-	this->commands[OP_IDLE][001] = &CPU::sum1_01;
-	this->commands[OP_IDLE][002] = &CPU::sum2_02;
-	this->commands[OP_IDLE][003] = &CPU::sub1_03;
-	this->commands[OP_IDLE][004] = &CPU::sub2_04;
-	this->commands[OP_IDLE][005] = &CPU::mul1_05;
-	this->commands[OP_IDLE][006] = &CPU::mul2_06;
-	this->commands[OP_IDLE][007] = &CPU::div_07;
-	this->commands[OP_IDLE][016] = &CPU::mov_16;
-	this->commands[OP_IDLE][017] = &CPU::loadR_17;
-	this->commands[OP_IDLE][020] = &CPU::load_20;
-	this->commands[OP_IDLE][021] = &CPU::jmp_21;
-	this->commands[OP_IDLE][022] = &CPU::jmp_22;
-	this->commands[OP_IDLE][023] = &CPU::cjmp_23;
-	this->commands[OP_IDLE][031] = &CPU::group_31;
-	this->commands[OP_IDLE][032] = &CPU::print_32;
-	this->commands[OP_IDLE][034] = &CPU::feed_34;
-
-	this->commands[OP_GROUP_START][001] = &CPU::groupTapeRead_01;
-
-	this->commands[OP_GROUP_SELECTED][000] = &CPU::groupTapeReadEnd_00;
-
-	// Неопределённые значения регистров
-	S.value = std::rand();
-	_RGAU.dPrec = std::rand();
-	_reg_SCHK = std::rand() & (drumHalfWordsNumber - 1);
-	_RGK.data = std::rand();
-
-	_addressStopReg._data = 0;
-	_statusReg._data = 0;
+    const bool minus = n < 0 || (!n && minusZero);
+    const uint64_t bits = minus ? ~uint64_t(-n) : uint64_t(n);
+    URAL::AdderWord result;
+    result.setMagnitude(bits);
+    result.setSign(bits >> 35);
+    return result;
 }
 
-URAL::CPU::~CPU()
+int64_t scaled(URAL::AdderWord n)
 {
+    const uint64_t raw = (n.sign() << 35) | n.magnitude();
+    return n.sign() & 2 ? -int64_t(~raw & (4*unit-1)) : int64_t(raw);
+}
 }
 
-void URAL::CPU::printAdder()
+URAL::CPU::CPU(IPrintDevice &p, IExtMemoryDevice &t) : printer(p), reader(t)
 {
-	URAL::Word_t word;
-	word.dPrec = S.value;
-	_printDevice.printWord(word);
-}
-
-void URAL::CPU::printCommand()
-{
-	_printDevice.printCommand(_reg_SCHK, _RGK);
+    reset();
 }
 
 void URAL::CPU::reset()
 {
-	S.value = 0;
-	_RGAU.dPrec = 0;
-	_reg_SCHK = 0;
-	_RGK.data = 0;
-	_DSHK = 0;
-	_statusReg._data = 0;
-	_statusReg._value._stop = 1;
+    pc = decoder = cursor = last = zone = 0;
+    _RGK.data = _RGAU.data = S.data = 0;
+    overflow = negative = boot = printing = full = false;
+    phase = Phase::Ready;
+    reason = Stop::Manual;
+    error = TapeError::None;
+    division = {};
+    ticks = 0;
 }
 
-void
-URAL::CPU::start()
+void URAL::CPU::clearDrum()
 {
-	_statusReg._value._stop = READY;
+    if (!protect) std::fill_n(drum, drumWordsNumber, Word_t{});
 }
 
-void
-URAL::CPU::stop()
+uint16_t URAL::CPU::statusRegister() const
 {
-	_statusReg._value._stop = STOP;
+    return negative | (overflow << 1) | ((reason != Stop::None) << 8) |
+           (repeat << 9) | ((printMode == PRINT_MODE2) << 10) |
+           ((printMode == PRINT_MODE1) << 11) | ((decoder == 032) << 13) |
+           ((boot || phase >= Phase::Select) << 14);
 }
 
-void
-URAL::CPU::clearDrum()
+URAL::CPU::Snapshot URAL::CPU::snapshot() const
 {
-	std::memset(&drum, 0, sizeof (drum));
+    return {ticks, S.value.magnitude() | (S.value.sign() << 35), _RGAU.data,
+            controlRegister().data, pc, unsigned(_RGK.data), decoder, statusRegister(),
+            unsigned(blockPhi | (protect << 1) | (hold << 2)), zone, phase, reason, error};
 }
 
-const URAL::Word_t&
-URAL::CPU::controlRegister() const
+void URAL::CPU::event(const char *name, uint64_t a, uint64_t b)
 {
-	return (drum[_controlRegisterAddress]);
+    if (trace) *trace << std::dec << ticks << ' ' << name << ' ' << std::oct
+                      << a << ' ' << b << std::dec << '\n';
 }
 
-void
-URAL::CPU::setControlRegisterAddress(size_t newVal)
+void URAL::CPU::printAdder()
 {
-	if (newVal & addressLengthBit)
-		newVal = (newVal & ~addressLengthBit);
-	newVal >>= 1;
-	assert(newVal < drumWordsNumber);
-
-	_controlRegisterAddress = newVal;
+    Word_t w;
+    w.dPrec = S.value;
+    event("word", pc, w.data);
+    printer.printWord(w);
 }
 
-void
-URAL::CPU::setSupplyVoltage(uint8_t index, float value)
+void URAL::CPU::printCommand()
 {
-	float average;
-
-	assert((index == 1) || (index == 2));
-
-	_supplyVoltage[index - 1] = value;
-	average = (_supplyVoltage[0] + _supplyVoltage[1]) / 2.;
-	if (average < 110.)
-		_powerState = OFF;
-	else if (average < 220)
-		_powerState = FLOATING;
-	else
-		_powerState = ON;
+    event("command", pc, _RGK.data);
+    printer.printCommand(pc, _RGK);
 }
 
-bool
-URAL::CPU::tact()
+void URAL::CPU::fetch(unsigned address)
 {
-	execute();
-	if (_printMode > PRINT_MODE1)
-		printAdder();
-	if ((this->S.value.sign() == 3) || (this->S.value.sign() == 0))
-		this->_statusReg._value._phi = 0;
-	else
-		this->_statusReg._value._phi = 1;
-	fetch();
-	if (_printMode > PRINT_NONE)
-		printCommand();
-	if (_statusReg._value._stop == READY)
-		return (true);
-	else {
-		return (false);
-	}
+    pc = address & 03777;
+    _RGK = drum[pc / 2][1 + pc % 2];
 }
 
-void
-URAL::CPU::singleStep()
+URAL::Word_t URAL::CPU::operand() const
 {
-	this->tact();
-	_statusReg._value._stop = STOP;
+    const unsigned a = _RGK.command.address;
+    if (_RGK.command.addrLength) return drum[a / 2];
+    Word_t result;
+    result.halfWords.most = drum[a / 2][1 + a % 2].data;
+    return result;
 }
 
-void
-URAL::CPU::execute()
+void URAL::CPU::store(unsigned address, Word_t w, bool whole)
 {
-	this->_DSHK = this->_RGK.command.opCode;
-
-	assert(this->_opState < OP_NUMBER_OF_STATES);
-	if (this->commands[this->_opState][this->_DSHK]) {
-		(this->*(this->commands[this->_opState][this->_DSHK]))();
-	} else {
-		std::cout << u8"Неизвестная операция: " << std::oct << this->_RGK.
-		    command.opCode << std::dec << std::endl;
-		++this->_reg_SCHK;
-	}
+    auto &dst = drum[address / 2];
+    if (whole) dst = w;
+    else if (address % 2) dst.halfWords.least = w.halfWords.most;
+    else dst.halfWords.most = w.halfWords.most;
+    event("write", address, dst.data);
 }
 
-void
-URAL::CPU::fetch()
+void URAL::CPU::finish(unsigned next, bool excess)
 {
-	div_t pc;
-
-	assert(this->_reg_SCHK < drumHalfWordsNumber);
-	pc = std::div(this->_reg_SCHK, 2);
-	this->_RGK = drum[pc.quot][pc.rem + 1];
-	// Проверка наличия остановки по адресу
-	if (this->_addressStopReg.value._useBlock)
-		if (this->_addressStopReg.value._address ==
-		    this->_reg_SCHK)
-			this->_statusReg._value._stop = STOP;
-	// Проверка реакции на флаг переполнения
-	if (!_phiBlock && this->_statusReg._value._phi) {
-		if (_phiStop)
-			this->_statusReg._value._stop = STOP;
-		else
-			++this->_reg_SCHK;
-	}
+    if (printing) printAdder();
+    printing = false;
+    phase = Phase::Ready;
+    if (excess) {
+        overflow = true; // Indicator stays set until cleared. Only this event redirects.
+        if (!blockPhi) {
+            next = pc + 2;
+            if (stopPhi) reason = Stop::Overflow;
+        }
+    }
+    if (!hold) fetch(repeat ? pc : next);
+    else if (!repeat) setRegSCHK(next);
+    if (reason == Stop::None && breakpoint == (04000 | pc)) reason = Stop::Address;
 }
 
-void
-URAL::CPU::loadReg(Word_t &reg)
+void URAL::CPU::multiply(Word_t rhs)
 {
-	Word_t value;
-
-	value = drum[_RGK.command.address >> 1];
-	// Если используется полная ячейка
-	if (_RGK.command.addrLength)
-		reg = value;
-	// Если используется половинная
-	else
-		reg.halfWords.most =
-				value[_RGK.command.address % 2 + 1].data,
-				reg.halfWords.least = 0;
+    // 35 x 35 bits, retain six guard positions until after accumulation.
+    const bool add = decoder == 05;
+    const DoubleCell lhs = add ? _RGAU.dPrec : DoubleCell(S.value);
+    const bool minus = lhs.sign() != rhs.dPrec.sign();
+    const auto product = __uint128_t(lhs.magnitude()) * rhs.dPrec.magnitude();
+    const int64_t guarded = int64_t(product >> 29);
+    const int64_t sum = (add ? scaled(S.value)*64 : 0) + (minus ? -guarded : guarded);
+    const int64_t rounded = ((sum < 0 ? -sum : sum) + 32) / 64;
+    S.value = encode(sum < 0 ? -rounded : rounded, sum < 0 || (!sum && minus));
+    _RGAU.data = 0;
 }
 
-void
-URAL::CPU::multiply()
+void URAL::CPU::divide()
 {
-	bool sign;
-
-	// Обнуление дополнительного регистра и дополнительного сумматора
-	this->_DSM = this->_DRG = 0;
-	// Вычисление знака произведения
-	sign = _RGM.dPrec.sign() != _RGAU.dPrec.sign();
-	if (sign)
-        _RGAU.dPrec.setSign(1);
-	else
-        _RGAU.dPrec.setSign(0);
-	for (unsigned i=0; i<35; ++i) {
-		std::cout << "СМ " << std::bitset<18>(S.words.word2) << ' ' <<
-			     std::bitset<18>(S.words.word1) << std::endl;
-		std::cout << "РГАУ " << std::bitset<18>(_RGAU.halfWords.most) <<
-			     ' ' << std::bitset<18>(_RGAU.halfWords.least) << std::endl;
-		std::cout << "РГМ " << std::bitset<9>(_RGM.quaters.q4) << std::endl;
-		std::cout << "ДРГ " << std::bitset<6>(_DRG) << std::endl;
-		std::cout << "ДСМ " << std::bitset<7>(_DSM) << std::endl;
-		_DRG >>= 1;
-		_DRG |= _RGAU.bits.b1 << 5;
-        _RGAU.dPrec >>= 1;
-		_RGM.data <<=1;
-		if (_RGM.bits.b36) {
-			if (sign) {
-				_DSM += ~_DRG & 077;
-			} else {
-				_DSM += _DRG & 077;
-			}
-			S.value += _RGAU.dPrec;
-		}
-		// Перенос старшего разряда из дополнительного регистра в сумматор
-		if (_DSM > 077) {
-			S.value._magnitude += 1;
-			_DSM &= 077;
-		}
-	}
-	// Округление результата
-	if (S.value._sign == 0) {
-		if (_DSM >= 040)
-			S.value._magnitude += 1;
-	} else if (S.value._sign == 3) {
-		if (_DSM <= 037)
-			S.value._magnitude -= 1;
-	}
-	this->_RGAU.data = 0;
+    auto &d = division;
+    if (phase == Phase::Ready) {
+        _RGAU = operand();
+        d = {};
+        const DoubleCell lhs(S.value);
+        d.minus = lhs.sign() != _RGAU.dPrec.sign();
+        d.divisor = _RGAU.dPrec.magnitude();
+        d.excess = lhs.magnitude() >= d.divisor;
+        d.remainder = int64_t(lhs.magnitude()) - int64_t(d.divisor);
+        S.value = encode(d.remainder, true);
+        phase = Phase::Divide2;
+        return;
+    }
+    if (phase != Phase::Divide4) {
+        // Non-restoring division. Two batches of 18 quotient digits,
+        // including the rounding bit. The integer bit is held separately.
+        if (d.divisor) {
+            if (phase == Phase::Divide2 && d.excess) {
+                d.quotient = 1;
+                // Only one overflow bit is available. Bound the partial
+                // remainder for out-of-range fixed-point inputs as well.
+                d.remainder %= int64_t(d.divisor);
+                d.remainder -= int64_t(d.divisor);
+            }
+            for (int i=0; i<18; ++i) {
+                const auto divisor = int64_t(d.divisor);
+                d.remainder = 2*d.remainder + (d.remainder < 0 ? divisor : -divisor);
+                d.quotient = 2*d.quotient + (d.remainder >= 0);
+            }
+        }
+        S.value = encode(d.remainder);
+        phase = phase == Phase::Divide2 ? Phase::Divide3 : Phase::Divide4;
+        return;
+    }
+    const int64_t q = (d.quotient + 1) / 2;
+    S.value = encode(d.minus ? -q : q, d.minus);
+    negative = d.minus;
+    finish(pc + 1, d.excess || uint64_t(q) >= unit);
 }
 
-void
-URAL::CPU::noop_00()
+void URAL::CPU::initialStart()
 {
-	++this->_reg_SCHK;
+    reset();
+    boot = true;
+    _RGK.data = 0310002;
+    start();
 }
 
-/**
- * К значению сумматора добавляется значение ячейки a.
- * Значение сохраняется в сумматоре, значение прибавляемого регистра не
- * меняется.
- */
-void
-URAL::CPU::sum1_01()
+void URAL::CPU::transfer()
 {
-	loadReg(this->_RGAU);
-	this->S.value += this->_RGAU.dPrec;
-	if (this->S.value.sign() == 3)
-		this->_statusReg._value._omega = 1;
-	else
-		this->_statusReg._value._omega = 0;
-	++this->_reg_SCHK;
+    // The initial-start circuitry supplies the group and branch without
+    // using or overwriting locations 0000..0001 (Smolnikov p. 102).
+    if (phase == Phase::Select) {
+        if (_RGK.command.opCode != 01) {
+            reason = Stop::InvalidCommand;
+            return;
+        }
+        zone = _RGK.command.address;
+        phase = Phase::Search;
+        return;
+    }
+    if (phase == Phase::Search) {
+        error = tapeStop ? TapeError::Interlock : reader.searchZone(zone);
+        event("seek", zone, unsigned(error));
+        if (error == TapeError::None) {
+            if (boot) _RGK.data = 010;
+            else fetch(pc);
+            last = _RGK.command.address;
+            if (_RGK.command.opCode) error = TapeError::Malformed;
+            else if (full && ((cursor | last) & 1)) error = TapeError::OddEnd;
+            else phase = Phase::Transfer;
+        }
+    } else {
+        if (protect) {
+            reason = Stop::WriteProtected;
+            return;
+        }
+        Word_t word;
+        if (full) error = reader.readWord(word);
+        else {
+            HalfWord_t h;
+            error = reader.readHalfWord(h);
+            word.halfWords.most = h.data;
+        }
+        if (error == TapeError::None) {
+            store(cursor, word, full);
+            if (cursor == last) {
+                const unsigned next = boot ? 2 : pc + 1;
+                boot = false;
+                finish(next);
+            } else cursor = (cursor + (full ? 2 : 1)) & 03777;
+        }
+    }
+    if (error != TapeError::None) reason = Stop::Tape;
 }
 
-void
-URAL::CPU::groupTapeRead_01()
+void URAL::CPU::advance()
 {
-	_opState = OP_GROUP_SELECTED;
-	_groupMode = TAPE_PUNCH_READ;
-	_tapeZone = _RGK.command.address;
-	_tapeAddressMode = _RGK.command.addrLength;
-	_punchReader.searchZone(_tapeZone);
-	++this->_reg_SCHK;
+    if (phase >= Phase::Select) return transfer();
+    if (phase != Phase::Ready) return divide();
+    if (!boot && printMode == PRINT_MODE1) {
+        printCommand();
+        fetch(pc + 1);
+        if (breakpoint == (04000 | pc)) reason = Stop::Address;
+        return;
+    }
+    printing = printMode == PRINT_MODE2 && !boot;
+    if (printing) printCommand();
+    decoder = _RGK.command.opCode;
+    const unsigned a = _RGK.command.address;
+    unsigned next = pc + 1;
+    bool arithmetic = false;
+    switch (decoder) {
+    case 00: break;
+    case 01: case 02: case 03: case 04:
+        _RGAU = operand();
+        if (decoder == 01) S.value += _RGAU.dPrec;
+        if (decoder == 02) S.value = _RGAU.dPrec;
+        if (decoder == 03) S.value -= _RGAU.dPrec;
+        if (decoder == 04) S.value = abs(S.value) - abs(_RGAU.dPrec);
+        arithmetic = true;
+        break;
+    case 05: case 06:
+        multiply(operand());
+        arithmetic = true;
+        break;
+    case 07: return divide();
+    case 016: {
+        if (protect) {
+            reason = Stop::WriteProtected;
+            return;
+        }
+        Word_t word;
+        word.dPrec = S.value;
+        store(a, word, _RGK.command.addrLength);
+        negative = S.value.sign() >> 1;
+        break;
+    }
+    case 017:
+        _RGAU = operand();
+        negative = !_RGAU.dPrec.magnitude();
+        break;
+    case 020: {
+        Word_t w;
+        w.dPrec.setMagnitude(uint64_t(a) << 18);
+        w.dPrec.setSign(_RGK.command.addrLength);
+        S.value = w.dPrec;
+        arithmetic = true;
+        break;
+    }
+    case 021: if (negative) next = a; break;
+    case 022: next = a; break;
+    case 023: if (switches & (1 << _RGK.triplets.t1)) ++next; break;
+    case 031:
+        cursor = a;
+        full = _RGK.command.addrLength;
+        if (boot) {
+            pc = 1;
+            _RGK.data = 010002;
+        } else {
+            fetch(next);
+            setRegSCHK(next + 1);
+        }
+        phase = Phase::Select;
+        return;
+    case 032: {
+        Word_t w;
+        w.dPrec = S.value;
+        event("result", pc, w.data);
+        printer.printResult(w);
+        break;
+    }
+    case 034:
+        event("feed", pc, 0);
+        printer.lineFeed();
+        break;
+    case 037:
+        S.value = operand().dPrec;
+        reason = Stop::Halt;
+        break;
+    default:
+        reason = Stop::InvalidCommand;
+        return;
+    }
+    if (arithmetic) negative = S.value.sign() >> 1;
+    finish(next, arithmetic && (S.value.sign() == 1 || S.value.sign() == 2));
 }
 
-void
-URAL::CPU::groupTapeReadEnd_00()
+bool URAL::CPU::tact()
 {
-	HalfWord_t	buf;
-	_opState = OP_IDLE;
-	for (uint16_t p=this->_groupOpStartAddress;
-	     p<=this->_RGK.command.address; ++p) {
-		_punchReader.readHalfWord(buf);
-		if (p%2)
-			this->drum[p/2].halfWords.most = buf.data;
-		else
-			this->drum[p/2].halfWords.least = buf.data;
-	}
-	++this->_reg_SCHK;
+    if (reason != Stop::None) return false;
+    ++ticks;
+    event("execute", pc, _RGK.data);
+    advance();
+    if (trace) {
+        const auto s = snapshot();
+        *trace << std::dec << ticks << " state " << std::oct << s.pc << ' '
+               << s.command << ' ' << s.decoder << ' ' << s.accumulator << ' '
+               << s.reg << ' ' << s.status << ' ' << int(phase) << ' '
+               << int(reason) << std::dec << '\n';
+    }
+    return reason == Stop::None;
 }
 
-void
-URAL::CPU::sum2_02()
+void URAL::CPU::singleStep()
 {
-	loadReg(this->_RGAU);
-	this->S.value = this->_RGAU.dPrec;
-	if (this->S.value.sign() == 3)
-		this->_statusReg._value._omega = 1;
-	else
-		this->_statusReg._value._omega = 0;
-	++this->_reg_SCHK;
-}
-
-void
-URAL::CPU::sub1_03()
-{
-	loadReg(this->_RGAU);
-	this->S.value -= this->_RGAU.dPrec;
-	if (this->S.value.sign() == 3)
-		this->_statusReg._value._omega = 1;
-	else
-		this->_statusReg._value._omega = 0;
-	++this->_reg_SCHK;
-}
-
-void
-URAL::CPU::sub2_04()
-{
-	loadReg(this->_RGAU);
-	this->S.value = abs(this->S.value) - abs(this->_RGAU.dPrec);
-	if (this->S.value.sign() == 3)
-		this->_statusReg._value._omega = 1;
-	else
-		this->_statusReg._value._omega = 0;
-	++this->_reg_SCHK;
-}
-
-void
-URAL::CPU::mul1_05()
-{
-	loadReg(this->_RGM);
-
-	multiply();
-	if (this->S.value.sign() == 3)
-		this->_statusReg._value._omega = 1;
-	else
-		this->_statusReg._value._omega = 0;
-	++this->_reg_SCHK;
-}
-
-void
-URAL::CPU::mul2_06()
-{
-	loadReg(this->_RGAU);
-	this->_RGAU.dPrec = this->S.value;
-	this->S.data = 0;
-
-	multiply();
-	if (this->S.value.sign() == 3)
-		this->_statusReg._value._omega = 1;
-	else
-		this->_statusReg._value._omega = 0;
-	++this->_reg_SCHK;
-}
-
-void
-URAL::CPU::div_07()
-{
-	loadReg(this->_RGAU);
-
-	uint64_t enumSign = this->S.value.sign();
-	bool partSign = !(this->_RGAU.dPrec.signEquals(this->S.value));
-
-	if (this->S.value.sign() == 3)
-		this->S.value += this->_RGAU.dPrec;
-	else
-		this->S.value -= this->_RGAU.dPrec;
-	std::cout << this->S.value << std::endl;
-	if (this->S.value.sign() != enumSign) {
-		for (int i=0; i<36; ++i) {
-			std::cout << "digit -" << i+1 << '\n';
-			this->S.value.lshift(1);
-			std::cout << "shifted reminder\n" << this->S.value << "\n" << std::endl;
-			this->_RGCH <<= 1;
-			if (this->S.value.sign() == 3)
-				this->S.value += this->_RGAU.dPrec;
-			else
-				this->S.value -= this->_RGAU.dPrec;
-			std::cout << "reminder\n" << this->S.value << "\n" << std::endl;
-			if (this->S.value.sign() == enumSign) {
-				this->_RGCH |= uint64_t(!partSign);
-				std::cout << " " << uint64_t(!partSign) << '\n';
-			} else {
-				this->_RGCH |= uint64_t(partSign);
-				std::cout << " " << uint64_t(partSign) << '\n';
-			}
-		}
-		this->S.value.setMagnitude(this->_RGCH>>1);
-		if (partSign)
-			this->S.value.setSign(3);
-		else
-			this->S.value.setSign(0);
-		/*
-		if (this->_RGCH % 2) {
-			if (this->S.value.sign())
-				this->S.value -= 1;
-			else
-				this->S.value += 1;
-		}*/
-	} else
-		this->S.value.setSign(1);
-
-	++this->_reg_SCHK;
-}
-
-void
-URAL::CPU::mov_16()
-{
-	//Значение сумматора в прямом коде
-	Word_t adderValue;
-	adderValue.dPrec = this->S.value;
-	//Ссылка на двойную ячейку
-	Word_t &drumValue = drum[_RGK.command.address / 2];
-
-	// Если используется полная ячейка
-	if (_RGK.command.addrLength)
-		drumValue.dPrec = adderValue.dPrec;
-	// Если используется половинная
-	else
-		if (_RGK.command.address % 2)
-			drumValue.halfWords.least = adderValue.halfWords.most;
-		else
-			drumValue.halfWords.most = adderValue.halfWords.most;
-
-	if (this->S.value.sign() == 3)
-		this->_statusReg._value._omega = 1;
-	else
-		this->_statusReg._value._omega = 0;
-	++this->_reg_SCHK;
-}
-
-void
-URAL::CPU::loadR_17()
-{
-	loadReg(this->_RGAU);
-	if (this->_RGAU.dPrec.magnitude() == 0)
-		this->_statusReg._value._omega = 1;
-	else
-		this->_statusReg._value._omega = 0;
-	++this->_reg_SCHK;
-}
-
-void
-URAL::CPU::load_20()
-{
-	if (this->_RGK.command.addrLength == 0) {
-		this->S.words.word2 = this->_RGK.command.address;
-		this->S.words.word1 = 0;
-		this->S.value._sign = 0;
-		this->_statusReg._value._omega = 1;
-	} else {
-		this->S.words.word2 = ~this->_RGK.command.address;
-		this->S.words.word1 = 0;
-		this->S.value._sign = 3;
-		this->_statusReg._value._omega = 0;
-	}
-	++this->_reg_SCHK;
-}
-
-void
-URAL::CPU::jmp_21()
-{
-	if (this->_statusReg._value._omega)
-		this->_reg_SCHK = this->_RGK.command.address;
-	else
-		++this->_reg_SCHK;
-}
-
-void
-URAL::CPU::jmp_22()
-{
-	this->_reg_SCHK = this->_RGK.command.address;
-}
-
-void
-URAL::CPU::cjmp_23()
-{
-	++this->_reg_SCHK;
-	if (_controlSwitchRegister & (1 << this->_RGK.triplets.t1))
-		++this->_reg_SCHK;
-}
-
-void
-URAL::CPU::group_31()
-{
-	this->_opState = OP_GROUP_START;
-	this->_groupOpStartAddress = this->_RGK.command.address;
-	++this->_reg_SCHK;
-}
-
-void
-URAL::CPU::print_32()
-{
-	this->_printDevice.printResult(this->drum[_RGK.command.address >> 1]);
-	++this->_reg_SCHK;
-}
-
-void
-URAL::CPU::feed_34()
-{
-	this->_printDevice.lineFeed();
-	++this->_reg_SCHK;
+    if (phase >= Phase::Select || (phase == Phase::Ready && _RGK.command.opCode == 031)) {
+        reason = Stop::GroupStep;
+        return;
+    }
+    start();
+    if (tact()) reason = Stop::Step;
 }

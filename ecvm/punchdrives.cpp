@@ -25,7 +25,6 @@
 
 QtPunchDrive::QtPunchDrive() :
 	widget(*(new Ui::PunchTapeWidget)),
-	_tapePosition(-1),
 	_tapeModel(*(new TapeTableModel(*this)))
 {
 	widget.setupUi(this);
@@ -40,94 +39,12 @@ QtPunchDrive::~QtPunchDrive()
 
 void QtPunchDrive::on_loadTapeButton_clicked()
 {
-	this->loadTapeFromFile();
-	this->_tapePosition = 0;
-	this->_tapeModel.updateData();
+    if (loadTapeFromFile()) refresh();
 }
 
-void
-QtPunchDrive::searchZone(uint8_t number)
+void QtPunchDrive::refresh()
 {
-	URAL::HalfWord_t	result;
-
-	qDebug() << __PRETTY_FUNCTION__ << int(number);
-
-	while (true) {
-		// Поиск кадра с признаком номера зоны
-		while (!readHalfWord(result));
-		qDebug() << QString::fromUtf8(u8"Номер зоны");
-		if ((number / 0100) == (result.triplets.t3-2)) {
-			number -= (result.triplets.t3-2) * 0100;
-			readHalfWord(result);
-			if ((number / 010) == result.triplets.t3) {
-				number -= result.triplets.t3 * 010;
-				readHalfWord(result);
-				if (number == result.triplets.t3) {
-					qDebug() << QString::fromUtf8(u8"Зона найдена");
-					readHalfWord(result);
-					readHalfWord(result);
-					break;
-				}
-			}
-		}
-	}
-}
-
-URAL::Word_t QtPunchDrive::readWord()
-{
-	URAL::Word_t	result;
-
-	if (_tapePosition >= 0) {
-		URAL::Number number =
-		    _tape.tapeData().at(_tapePosition);
-		result.quartets.q1 = number.data[10] >> 1;
-		result.quartets.q2 = number.data[9];
-		result.quartets.q3 = number.data[8];
-		result.quartets.q4 = number.data[7];
-		result.quartets.q5 = number.data[6];
-		result.quartets.q6 = number.data[5];
-		result.quartets.q7 = number.data[4];
-		result.quartets.q8 = number.data[3];
-		result.quartets.q9 = number.data[2];
-		if (number.data[1] == 4)
-			result.bits.b36 = 1;
-		else
-			result.bits.b36 = 0;
-		if (_tapePosition >= _tape.tapeData().size()-1)
-			_tapePosition = 0;
-		else
-			++_tapePosition;
-	}
-
-	return result;
-}
-
-bool QtPunchDrive::readHalfWord(URAL::HalfWord_t &result)
-{
-	bool res = false;
-
-	if (_tapePosition >= 0) {
-		URAL::Number number =
-		    _tape.tapeData().at(_tapePosition);
-		result.triplets.t1 = number.data[7];
-		result.triplets.t2 = number.data[6];
-		result.triplets.t3 = number.data[5];
-		result.triplets.t4 = number.data[4];
-		result.triplets.t5 = number.data[3];
-		result.triplets.t6 = number.data[2];
-		if (number.data[1] == 4)
-			// Знак минус
-			result.bits.b18 = 1;
-		else if (number.data[1] == 2)
-			// Признак зоны
-			result.bits.b18 = 0, res = true;
-		if (_tapePosition >= _tape.tapeData().size()-1)
-			_tapePosition = 0;
-		else
-			++_tapePosition;
-	}
-
-	return (res);
+    _tapeModel.updateData();
 }
 
 QtPunchDrive::TapeTableModel::TapeTableModel(QtPunchDrive &owner) :

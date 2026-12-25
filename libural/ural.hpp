@@ -293,17 +293,19 @@ public:
 	/**
 	 * @brief Интерфейс внешнего накопителя
 	 */
-	class IExtMemoryDevice
+	enum class TapeError { None, Unavailable, MissingZone, Malformed, ShortZone, OddEnd, Interlock };
+
+    class IExtMemoryDevice
 	{
 	public:
 
 		virtual ~IExtMemoryDevice() = default;
 
-		virtual void searchZone(uint8_t) = 0;
+		virtual TapeError searchZone(unsigned) = 0;
 
-		virtual URAL::Word_t readWord() = 0;
+		virtual TapeError readWord(Word_t&) = 0;
 
-		virtual bool readHalfWord(URAL::HalfWord_t&) = 0;
+		virtual TapeError readHalfWord(HalfWord_t&) = 0;
 
 	protected:
 
@@ -317,7 +319,7 @@ public:
 	/**
 	 * @brief Перфолента
 	 */
-	class PunchTape
+	class PunchTape : public IExtMemoryDevice
 	{
 	public:
 
@@ -336,7 +338,14 @@ public:
 
 	private:
 
-		URAL::Numbers	_data;
+		URAL::Numbers _data;
+        size_t position = 0;
+
+    public:
+        TapeError searchZone(unsigned) override;
+        TapeError readWord(Word_t&) override;
+        TapeError readHalfWord(HalfWord_t&) override;
+        TapeError load(std::istream &input);
 	};
 
 	class CPU;

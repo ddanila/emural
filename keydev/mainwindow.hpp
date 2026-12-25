@@ -42,15 +42,15 @@ public:
 
 private slots:
 
-    void on_keys1group_buttonClicked(int);
-    void on_keys2group_buttonClicked(int);
-    void on_keys3group_buttonClicked(int);
-    void on_keys4group_buttonClicked(int);
-    void on_keys5group_buttonClicked(int);
-    void on_keys6group_buttonClicked(int);
-    void on_keys7group_buttonClicked(int);
-    void on_keys8group_buttonClicked(int);
-    void on_keys9group_buttonClicked(int);
+    void on_keys1group_idClicked(int);
+    void on_keys2group_idClicked(int);
+    void on_keys3group_idClicked(int);
+    void on_keys4group_idClicked(int);
+    void on_keys5group_idClicked(int);
+    void on_keys6group_idClicked(int);
+    void on_keys7group_idClicked(int);
+    void on_keys8group_idClicked(int);
+    void on_keys9group_idClicked(int);
 
     void on_andButton_clicked();
 

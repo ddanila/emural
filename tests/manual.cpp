@@ -1,5 +1,7 @@
 // Exercise the production CPU without Qt. Machine numbers are octal.
 #include <iostream>
+#include <fstream>
+#include <random>
 #include <sstream>
 #include <string>
 #include "ural_cpu.hpp"
@@ -18,29 +20,20 @@ template<class... Values> string octals(Values... v) {
     return s.substr(0, s.size()-1);
 }
 
-int failures, known, passed;
-void check(string name, string expected, string actual, string discrepancy = "") {
-    string status;
-    if (expected == actual && discrepancy.empty()) {
-        status = "PASS";
-        ++passed;
-    } else if (!discrepancy.empty() && actual == discrepancy && expected != actual) {
-        status = "XFAIL";
-        ++known;
-    } else {
-        status = expected == actual ? "XPASS" : "FAIL";
-        ++failures;
-    }
+int failures, passed;
+void check(string name, string expected, string actual) {
+    const bool match = expected == actual;
+    const char *status = match ? "PASS" : "FAIL";
+    if (match) ++passed;
+    else ++failures;
     cerr << status << " " << name << " expected [" << expected
          << "] observed [" << actual << "]\n";
 }
 
-const unsigned loader[] = {0310011,010003,01723,0,0315724,010004,07402};
-
-struct Rig : URAL::IPrintDevice, URAL::IExtMemoryDevice {
+struct Rig : URAL::IPrintDevice, URAL::PunchTape {
     URAL::CPU c;
     string log, zones;
-    unsigned zone = 0, pos = 0;
+
     Rig() : c(*this,*this) {
         c.clearDrum();
         c.reset();
@@ -52,17 +45,16 @@ struct Rig : URAL::IPrintDevice, URAL::IExtMemoryDevice {
     }
     void printResult(Word w) override { log += " R" + octals(w.data); }
     void lineFeed() override { log += " LF"; }
-    void searchZone(uint8_t z) override {
+    URAL::TapeError searchZone(unsigned z) override {
         zones += octals(z);
-        zone = z;
-        pos = 0;
+        return PunchTape::searchZone(z);
     }
-    Word readWord() override { log += " unexpected-readWord"; return Word(); }
-    bool readHalfWord(Half &h) override {
-
-        h.data = zone == 2 ? loader[pos] : zone == 3 && !pos ? 0370000 : 0;
-        ++pos;
-        return false; // Ordinary data frame, no zone marker (QtPunchDrive).
+    void mount() {
+        ifstream input("tests/loader.upt");
+        check("Z18 mount","0",octals(unsigned(load(input))));
+    }
+    void run(unsigned limit) {
+        while (limit-- && c.tact()) {}
     }
     void put(unsigned a, unsigned v) {
         if (a%2) c.drum[a/2].halfWords.least = v;
@@ -78,22 +70,9 @@ struct Rig : URAL::IPrintDevice, URAL::IExtMemoryDevice {
     string result() {
         return octals(c.S.value.sign(),c.S.value.magnitude(),c.omega(),c.phi());
     }
-    void boot() {
-        // Simulate only the initial transfer. CPU has no initial-start entry point.
-        searchZone(2);
-        Half h;
-        for (unsigned a = 2; a <= 010; ++a) {
-            readHalfWord(h);
-            put(a,h.data);
-        }
-        at(2,c.drum[1].halfWords.most);
-    }
 };
 
 int main() {
-    ostringstream diagnostics;
-    auto original = cout.rdbuf(diagnostics.rdbuf());
-    // Separate static fixtures zero even the private scratch registers.
     static Rig reset, step, address, entry, sub, diff, mul, divi, over;
     reset.at(0123,0222740);
     reset.put(0,1);
@@ -117,8 +96,9 @@ int main() {
     const Number sign = 1ULL<<35;
     Number input = sign | (0x937689432ULL >> 1);
     check("Z13 packed", "623355045031", octals(input));
-    entry.c._RGAU.data = input;
-    entry.c.S.value = entry.c._RGAU.dPrec;
+    Word keyboard;
+    keyboard.data = input;
+    entry.c.enter(keyboard);
     check("Z13 conversion", octals(3,(sign-1)^ (input-sign)),
           octals(entry.c.S.value.sign(),entry.c.S.value.magnitude()));
     entry.at(0,0164200);
@@ -140,14 +120,14 @@ int main() {
     mul.c.drum[0100].data = 0250000000002ULL;
     mul.at(0,054200);
     mul.c.tact();
-    check("T45 product","3 306717777755 1 0",mul.result(),"2 243777777632 0 1");
+    check("T45 product","3 306717777755 1 0",mul.result());
     divi.c.S.value.setMagnitude(91*(sign/256));
     divi.c.drum[0100].data = 7*(sign/16);
     divi.at(0,074200);
     unsigned ticks = 0;
     do { divi.c.tact(); ++ticks; } while (!divi.c.regSCHK() && ticks < 5);
-    check("T51 quotient",octals(0,13*(sign/16),0,0),divi.result(),"0 317777777777 0 0");
-    check("T46 division tacts","4",octals(ticks),"1");
+    check("T51 quotient",octals(0,13*(sign/16),0,0),divi.result());
+    check("T46 division tacts","4",octals(ticks));
 
     over.c.S.value.setMagnitude(sign/2);
     over.c.drum[0100].data = sign/2;
@@ -161,17 +141,17 @@ int main() {
     neg.c.drum[0100].data = sign | 0357513053057ULL;
     neg.at(0,014200);
     neg.c.tact();
-    check("T37 negative overflow","2 77777777776 1 1",neg.result(),"2 77777777776 0 1");
+    check("T37 negative overflow","2 77777777776 1 1",neg.result());
     for (unsigned i=0; i<2; ++i) {
         Rig &r = immediate[i];
         r.at(0,i ? 0204001 : 0200001);
         r.c.tact();
-        check("T69 constant "+octals(i),octals(i),octals(r.c.omega()),octals(1-i));
+        check("T69 constant "+octals(i),octals(i),octals(r.c.omega()));
     }
     stopLoad.c.drum[03422/2].data = 0123;
     stopLoad.at(0131,0377422);
     stopLoad.c.tact();
-    check("Z11 stop and load","1 123",octals(stopLoad.stopped(),stopLoad.c.S.value.magnitude()),"0 0");
+    check("Z11 stop and load","1 123",octals(stopLoad.stopped(),stopLoad.c.S.value.magnitude()));
     trace.put(01242,0200000);
     trace.at(0,0221242);
     trace.c.singleStep();
@@ -179,7 +159,7 @@ int main() {
     trace.c.start();
     trace.c.tact();
     const string firstPair = " C1242 200000 W0";
-    check("Z10 first pair",firstPair,trace.log.substr(0,firstPair.size())," W0 C1243 0");
+    check("Z10 first pair",firstPair,trace.log.substr(0,firstPair.size()));
 
     static Rig flag[4], sw[2], branch[2], print[2];
     for (unsigned i=0; i<4; ++i) {
@@ -191,10 +171,9 @@ int main() {
         f.put(0304,0220320);
         f.put(0305,027304);
         f.at(0303,076242);
-        f.c.tact();
+        for (int n=0; n<4; ++n) f.c.tact();
         check("Z7 phi "+octals(i), i&2 ? "304 220320 7 0" :
-              i ? "305 27304 7 1" : "305 27304 7 0",f.state(),
-              i&2 ? "" : i ? "304 220320 7 1" : "305 220320 7 0");
+              i ? "305 27304 7 1" : "305 27304 7 0",f.state());
     }
     for (unsigned i=0; i<2; ++i) {
         Rig &s = sw[i];
@@ -212,18 +191,18 @@ int main() {
         b.c.tact();
         check("Z6 omega "+octals(i),octals(i,i ? 0606 : 2),octals(b.c.omega(),b.c.regSCHK()));
         Rig &p = print[i];
-        p.c.setPrintMode(i ? URAL::PRINT_MODE2 : URAL::PRINT_MODE1);
         p.put(0562,027540);
         p.put(0563,047540);
         p.c.drum[03540/2].data = 0123;
         p.at(0,0220562);
+        p.c.singleStep(); // Position the counter before selecting either mode (Z8).
+        p.c.setPrintMode(i ? URAL::PRINT_MODE2 : URAL::PRINT_MODE1);
+        p.c.start();
         p.c.tact();
-        p.c.tact();
-        // Observe only the steady-state listing, starting with 0562.
-        auto start = p.log.find(" C562");
-        check("Z9-10 print "+octals(i),i ? " C562 27540 W123 C563 47540" :
-              " C562 27540 C563 47540",start == string::npos ? p.log : p.log.substr(start));
         if (i) check("Z10 executes","123",octals(p.c.S.value.magnitude()));
+        p.c.tact();
+        check("Z9-10 print "+octals(i),i ? " C562 27540 W123 C563 47540 W400000000000" :
+              " C562 27540 C563 47540",p.log);
     }
 
     static Rig listing, tape, fourth, halt;
@@ -234,7 +213,8 @@ int main() {
     listing.c.setPrintMode(URAL::PRINT_MODE1);
     listing.c.start();
     listing.c.tact();
-    check("Z8 sequential listing", " C562 220600 C563 47540",listing.log," C600 0");
+    listing.c.tact();
+    check("Z8 sequential listing", " C562 220600 C563 47540",listing.log);
 
     // Z13-15 correction via the high half, leaving the other half intact.
     static Rig patch;
@@ -251,27 +231,141 @@ int main() {
     square.c.drum[0100].data = sign/2;
     square.at(0,064200);
     square.c.tact();
-    check("T43 half squared",octals(0,sign/4,0,0),square.result(),"0 0 0 0");
+    check("T43 half squared",octals(0,sign/4,0,0),square.result());
 
-    tape.boot();
+    tape.mount();
+    ostringstream traceLog;
+    tape.c.setTrace(&traceLog);
+    tape.c.initialStart();
+    for (int i=0; i<10; ++i) tape.c.tact(); // Select, seek and transfer seven halves.
+    check("Z18 boot", "2 310011 31 0",tape.state());
     tape.c.tact();
     tape.c.tact();
-    check("Z19 selected", "23 4 1723 31 0",tape.zones+" "+tape.state(),"23 4 1723 1 0");
+    check("Z19 seeking","4 10003 31 0",tape.state());
+    tape.c.tact();
+    check("Z19 selected", "23 4 1723 31 0",tape.zones+" "+tape.state());
     tape.c.tact();
     check("Z18 first zone-3 half", "370000 7402",
-          octals(tape.c.drum[4].halfWords.least,tape.c.drum[4].halfWords.most),"0 370000");
-    for (int n=0; n<5 && !tape.stopped(); ++n) tape.c.tact();
-    check("Z20 bounded replay zones/stop", "234 1",tape.zones+" "+octals(tape.stopped()),"234 0");
+          octals(tape.c.drum[4].halfWords.least,tape.c.drum[4].halfWords.most));
+    tape.run(2048);
+    check("Z20 bounded replay zones/stop", "234 1",tape.zones+" "+octals(tape.stopped()));
+    check("Z20 final state","12 0 37 1",tape.state());
+    check("Z13 packed tape",octals(input,0x123456788ULL>>1,0),
+          octals(tape.c.drum[01724/2].data,tape.c.drum[03402/2].data,tape.c.drum[03404/2].data));
+    check("Z18 trace","1",octals(traceLog.str().find("write 11 ") != string::npos));
+    fourth.mount();
     fourth.at(6,0315724);
     fourth.put(7,010004);
     fourth.put(010,07402);
-    for (int n=0;n<3;++n) fourth.c.tact();
+    for (int n=0;n<600 && fourth.c.regSCHK()!=011;++n) fourth.c.tact();
     check("Z18 zone-4 dispatch", "4 11",fourth.zones+" "+octals(fourth.c.regSCHK()));
     halt.at(011,0370000);
     halt.c.tact();
-    check("Z20 halt","1",octals(halt.stopped()),"0");
-    cout.rdbuf(original);
-    cerr << passed << " passed, " << known << " known discrepancies, "
-         << failures << " unexpected\n";
+    check("Z20 halt","1",octals(halt.stopped()));
+    // Independent integer reference. Compare normal arithmetic, both
+    // overflow directions and all combinations of operand signs.
+    mt19937_64 random(1957);
+    Rig math;
+    unsigned mismatches = 0;
+    for (unsigned n=0; n<2048; ++n) {
+        const int64_t x = 1 + random()%(sign-1);
+        const int64_t y = 1 + random()%(sign-1);
+        const int64_t a = n&1 ? -x : x;
+        const int64_t b = n&2 ? -y : y;
+        for (unsigned op : {01,03,05,06,07}) {
+            if (op == 07 && x >= y) continue;
+            math.c.reset();
+            math.c.enter(Word(a));
+            math.c.drum[0100] = Word(b);
+            if (op == 05) math.c.S.value = 1234;
+            math.at(0,(op<<12)|04200);
+            for (int j=0; j<(op == 07 ? 4 : 1); ++j) math.c.tact();
+            int64_t expected = 0;
+            if (op == 01) expected = a+b;
+            if (op == 03) expected = a-b;
+            if (op == 05 || op == 06) {
+                const auto product = __int128(a)*b + (op == 05 ? 1234*__int128(sign) : 0);
+                expected = (product + (product < 0 ? -int64_t(sign/2) : int64_t(sign/2))) / int64_t(sign);
+            }
+            if (op == 07) {
+                expected = (__int128(x)*sign + y/2)/y;
+                if ((a<0) != (b<0)) expected = -expected;
+            }
+            const auto actual = math.c.snapshot();
+            const auto raw = expected < 0 ? (~Number(-expected) & (4*sign-1)) : Number(expected);
+            if (actual.accumulator != raw || math.c.omega() != (expected<0) ||
+                math.c.phi() != (std::abs(expected) >= int64_t(sign))) ++mismatches;
+        }
+    }
+    check("random arithmetic mismatches","0",octals(mismatches));
+
+    using Phase = URAL::CPU::Phase;
+    using Stop = URAL::CPU::Stop;
+    using Error = URAL::TapeError;
+    Rig edge;
+    edge.at(03777,0);
+    edge.c.tact();
+    check("counter wrap","0",octals(edge.c.regSCHK()));
+    edge.c.drum[0100].data = sign;
+    edge.at(0,0174200);
+    edge.c.tact();
+    check("T69 minus zero","1",octals(edge.c.omega()));
+    edge.c.drum[0100].data = 0;
+    edge.at(0,0174200);
+    edge.c.tact();
+    check("T69 plus zero","1",octals(edge.c.omega()));
+    for (auto v : {Number(0),Number(1),sign/2}) {
+        edge.c.reset();
+        edge.c.S.value.setMagnitude(v == 1 ? sign-1 : sign/2);
+        edge.c.drum[0100].data = v;
+        edge.at(0,074200);
+        edge.run(3);
+        check("T145 hold","0 74200 7 0",edge.state());
+        edge.c.tact();
+        check("T149 excess","1 2",octals(edge.c.phi(),edge.c.regSCHK()));
+        edge.c.tact();
+        check("Z8 latched indication","1 3",octals(edge.c.phi(),edge.c.regSCHK()));
+        edge.c.clearPhi();
+        check("Z8 clear indication","0 3",octals(edge.c.phi(),edge.c.regSCHK()));
+    }
+    edge.at(1,074200);
+    edge.c.singleStep();
+    edge.c.reset();
+    check("reset division","1",octals(edge.c.snapshot().phase==Phase::Ready));
+    edge.at(0,0310000);
+    edge.c.singleStep();
+    check("Z6 no group step","1",octals(edge.c.snapshot().reason==Stop::GroupStep));
+    edge.c.initialStart();
+    edge.run(5);
+    check("no medium","1",octals(edge.c.snapshot().tapeError==Error::Unavailable));
+    istringstream invalid("8000x000000\n");
+    check("malformed frame","1",octals(edge.load(invalid)==Error::Malformed));
+    istringstream data("82000200000\n80000000000\n80000500000\n80000000000\n80000000000\n80000001000\n80000002000\n");
+    edge.load(data);
+    edge.c.initialStart();
+    edge.run(5);
+    check("missing zone","1",octals(edge.c.snapshot().tapeError==Error::MissingZone));
+    edge.c.reset();
+    edge.at(4,0313777);
+    edge.put(5,010005);
+    edge.put(6,0);
+    edge.c.setTapeStop(true);
+    edge.run(3);
+    check("Z5 interlock","1",octals(edge.c.snapshot().tapeError==Error::Interlock));
+    edge.c.setTapeStop(false);
+    edge.c.start();
+    edge.run(3);
+    check("group wraps","1 2 7",octals(edge.c.drum[01777].halfWords.least,
+                                       edge.c.drum[0].halfWords.most,edge.c.regSCHK()));
+    edge.at(4,0310000);
+    edge.put(6,2);
+    edge.run(8);
+    check("short zone","1",octals(edge.c.snapshot().tapeError==Error::ShortZone));
+    edge.c.reset();
+    edge.at(4,0314000);
+    edge.put(6,1);
+    edge.run(4);
+    check("odd full end","1",octals(edge.c.snapshot().tapeError==Error::OddEnd));
+    cerr << passed << " passed, " << failures << " unexpected\n";
     return failures != 0;
 }

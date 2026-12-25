@@ -17,6 +17,8 @@
  */
 
 #include <cstdlib>
+#include <string>
+#include <istream>
 #include <cassert>
 #include <cstring>
 #include <ctime>
@@ -144,6 +146,7 @@ URAL::PunchTape::loadData(const uint8_t *data, size_t size)
 	size_t position;
 
 	_data.clear();
+    position = 0;
 	position = 0;
 	while (size >= position+11) {
 		for (int i=0; i<11; ++i)
@@ -166,4 +169,74 @@ URAL::PunchTape::saveData(uint8_t *data, size_t size)
 		}
 		position += 11;
 	}
+}
+
+URAL::TapeError URAL::PunchTape::load(std::istream &input)
+{
+    Numbers frames;
+    std::string line;
+    while (std::getline(input, line)) {
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+        if (line.empty() || line[0] == '#') continue;
+        if (line.size() != 11 || line.find_first_not_of("0123456789") != std::string::npos)
+            return TapeError::Malformed;
+        Number frame;
+        for (unsigned i=0; i<11; ++i) frame.data[i] = line[i]-'0';
+        if ((frame.data[0] != 8 && frame.data[0] != 0) ||
+            (frame.data[1] != 0 && frame.data[1] != 2 && frame.data[1] != 4))
+            return TapeError::Malformed;
+        frames.push_back(frame);
+    }
+    if (input.bad() || frames.empty()) return TapeError::Unavailable;
+    _data.swap(frames);
+    position = 0;
+    return TapeError::None;
+}
+
+URAL::TapeError URAL::PunchTape::searchZone(unsigned zone)
+{
+    if (_data.empty()) return TapeError::Unavailable;
+    if (zone > 0177) return TapeError::Malformed;
+    for (size_t i=0; i<_data.size(); ++i) {
+        if (_data[i].data[1] != 2) continue;
+        if (_data.size()-i < 3) return TapeError::Malformed;
+        const unsigned high = _data[i].data[5];
+        const unsigned mid = _data[i+1].data[5], low = _data[i+2].data[5];
+        if (high < 2 || high > 3 || mid > 7 || low > 7) return TapeError::Malformed;
+        if ((high-2)*64 + mid*8 + low != zone) continue;
+        position = i+3;
+        // The printed header includes two blank marker intervals. Early
+        // .upt examples also exist with the program immediately after the ID.
+        auto blank = [](const Number &n) {
+            for (unsigned j=1; j<11; ++j) if (n.data[j]) return false;
+            return true;
+        };
+        if (position+1 < _data.size() && blank(_data[position]) && blank(_data[position+1]))
+            position += 2;
+        return TapeError::None;
+    }
+    return TapeError::MissingZone;
+}
+
+URAL::TapeError URAL::PunchTape::readHalfWord(HalfWord_t &h)
+{
+    if (position >= _data.size() || _data[position].data[1] == 2) return TapeError::ShortZone;
+    const auto &f = _data[position++].data;
+    h.data = 0;
+    for (unsigned i=2; i<=7; ++i) h.data = (h.data << 3) | (f[i] & 7);
+    if (f[1] == 4) h.bits.b18 = 1;
+    return TapeError::None;
+}
+
+URAL::TapeError URAL::PunchTape::readWord(Word_t &word)
+{
+    if (position >= _data.size() || _data[position].data[1] == 2) return TapeError::ShortZone;
+    const auto &f = _data[position].data;
+    if (f[10] & 1) return TapeError::Malformed;
+    uint64_t packed = 0;
+    for (unsigned i=2; i<=10; ++i) packed = (packed << 4) | f[i];
+    word.data = packed >> 1;
+    word.bits.b36 = f[1] == 4;
+    ++position;
+    return TapeError::None;
 }

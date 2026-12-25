@@ -25,7 +25,7 @@ class TapeLoader
 {
 protected:
 
-	void loadTapeFromFile();
+	bool loadTapeFromFile();
 
 	URAL::PunchTape		 _tape;
 };

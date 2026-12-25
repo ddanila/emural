@@ -31,7 +31,7 @@ namespace Ui {
     class PunchTapeWidget;
 } // namespace Ui
 
-class QtPunchDrive : public QWidget, public TapeLoader, public URAL::IExtMemoryDevice
+class QtPunchDrive : public QWidget, public TapeLoader
 {
 	Q_OBJECT
 
@@ -40,9 +40,8 @@ public:
 	QtPunchDrive();
 	~QtPunchDrive();
 
-	void		searchZone(uint8_t) override;
-	URAL::Word_t	readWord() override;
-	bool		readHalfWord(URAL::HalfWord_t&) override;
+    URAL::PunchTape &tape() { return _tape; }
+    void refresh();
 
 private slots:
 
@@ -56,7 +55,6 @@ private:
 	friend class	TapeTableModel;
 
 	Ui::PunchTapeWidget	&widget;
-	ssize_t			 _tapePosition;
 	TapeTableModel		&_tapeModel;
 };
 

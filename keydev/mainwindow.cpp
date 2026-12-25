@@ -143,47 +143,47 @@ KeyDevice::~KeyDevice()
     delete &ui;
 }
 
-void KeyDevice::on_keys1group_buttonClicked(int value)
+void KeyDevice::on_keys1group_idClicked(int value)
 {
     _number.data[10] = value;
 }
 
-void KeyDevice::on_keys2group_buttonClicked(int value)
+void KeyDevice::on_keys2group_idClicked(int value)
 {
     _number.data[9] = value;
 }
 
-void KeyDevice::on_keys3group_buttonClicked(int value)
+void KeyDevice::on_keys3group_idClicked(int value)
 {
     _number.data[8] = value;
 }
 
-void KeyDevice::on_keys4group_buttonClicked(int value)
+void KeyDevice::on_keys4group_idClicked(int value)
 {
     _number.data[7] = value;
 }
 
-void KeyDevice::on_keys5group_buttonClicked(int value)
+void KeyDevice::on_keys5group_idClicked(int value)
 {
     _number.data[6] = value;
 }
 
-void KeyDevice::on_keys6group_buttonClicked(int value)
+void KeyDevice::on_keys6group_idClicked(int value)
 {
     _number.data[5] = value;
 }
 
-void KeyDevice::on_keys7group_buttonClicked(int value)
+void KeyDevice::on_keys7group_idClicked(int value)
 {
     _number.data[4] = value;
 }
 
-void KeyDevice::on_keys8group_buttonClicked(int value)
+void KeyDevice::on_keys8group_idClicked(int value)
 {
     _number.data[3] = value;
 }
 
-void KeyDevice::on_keys9group_buttonClicked(int value)
+void KeyDevice::on_keys9group_idClicked(int value)
 {
     _number.data[2] = value;
 }
@@ -213,7 +213,7 @@ void KeyDevice::on_returnButton_clicked()
             group->setExclusive(true);
         }
     }
-    std::memset(&_number, 0, sizeof (_number));
+    _number = {};
 }
 
 void KeyDevice::on_minusButton_clicked()
