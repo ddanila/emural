@@ -128,7 +128,7 @@ int main(int argc, char **argv)
     click(aux,"prinAdderBtn");
     REQUIRE(QTest::qWaitFor([&]{return !m.printer.busy();},2500));
     REQUIRE(text->toPlainText().contains("-937689432"));
-    REQUIRE(argc==6);
+    REQUIRE(argc==8);
     std::ifstream program(argv[1]);
     m.load(ural_image::Image(program));
     REQUIRE(c.regSCHK()==020 && !c.drum[01724/2].data);
@@ -217,5 +217,15 @@ int main(int argc, char **argv)
     REQUIRE(c.snapshot().reason==Stop::Halt && !c.phi());
     REQUIRE(c.drum[060/2].data==0202000000007ULL); // s(1,1) = 65
     std::cout << "Qt Chapter VII Sigma replay passed\n";
+    REQUIRE(drive.unload() && drive.mount(QString::fromLocal8Bit(argv[6])));
+    c.clearDrum();
+    std::ifstream square(argv[7]);
+    REQUIRE(m.drive.tape().load(square)==URAL::TapeError::None);
+    c.initialStart();
+    for (int t=0; t<100000 && c.tact(); ++t) {}
+    REQUIRE(c.snapshot().reason==Stop::Halt && !c.phi());
+    REQUIRE(c.drum[0203/2].halfWords.least==1);
+    REQUIRE(c.drum[0204/2].halfWords.most==5);
+    std::cout << "Qt Chapter VII square overlay replay passed\n";
     std::cout << "Panel, printer and timed loader passed\n";
 }

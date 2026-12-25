@@ -80,13 +80,14 @@ test-era-extended: build/ural-run
 	python3 tests/era_jobs.py build/ural-run --extended
 
 .PHONY: era-apps era-lookup era-sigma era-production test-era-apps test-era-apps-extended
-era-apps: era-schedule era-linear era-weights era-lookup era-sigma era-production
+era-apps: era-square era-schedule era-linear era-weights era-lookup era-sigma era-production
 era-lookup era-sigma era-production: era-%: build/ural-run
 	python3 tools/era_apps.py $* -o build/era-apps/$*
-test-era-apps: build/ural-run
+test-era-apps: test-era-chapter7 build/ural-run
 	python3 tests/era_applications.py build/ural-run
 test-era-apps-extended: build/ural-run
 	python3 tests/era_applications.py build/ural-run --extended
+	python3 tests/chapter7.py build/ural-run --extended
 
 .PHONY: era-linear era-weights test-era-overlays test-era-chapter7
 era-weights: build/ural-run
@@ -101,3 +102,6 @@ era-linear: build/ural-run
 .PHONY: era-schedule
 era-schedule: build/ural-run
 	python3 tools/era_apps.py schedule -o build/era-apps/schedule
+.PHONY: era-square
+era-square: build/ural-run
+	python3 tools/era_apps.py square -o build/era-apps/square

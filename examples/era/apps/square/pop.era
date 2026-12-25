@@ -1,0 +1,11 @@
+# T5/T6. Restore previous contour and resume at the next triple.
+print 'zero.
+0001 + 'pops -> pops.
+'depth - 'one -> depth.
+'bx - 'stride -> bx.
+'by - 'stride -> by.
+'(savei + 'depth) -> i.
+'(savek + 'depth) -> k.
+0001 + '(savel + 'depth) -> l.
+0000 -> (used + 'k).
+overlay next

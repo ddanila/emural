@@ -1,0 +1,13 @@
+0003 -> before.
+0000 -> p.
+loop: '(cornerx + 'p) - '(cornerx + 'before) -> ux.
+'(cornery + 'p) - '(cornery + 'before) -> uy.
+'ux * 'ux + ('uy * 'uy) - 'side -> length.
+'length sign 'zero -> rest.
+if 'rest <= 'eps then step.
+overlay pop
+step: 'p -> before.
+0001 + 'p -> p.
+if 'p <= 'three then loop.
+0001 -> status.
+halt.

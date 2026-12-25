@@ -10,6 +10,7 @@ DEFAULT = {
     "weights": "general",
     "linear": "bounded",
     "schedule": "shop",
+    "square": "triangles",
     "lookup": "grid",
     "sigma": "table",
     "production": "chain",

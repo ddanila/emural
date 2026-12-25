@@ -1,0 +1,30 @@
+# P3. Cancel retraced edges, then check across closure.
+0000 -> p.
+0000 -> top.
+0000 -> first.
+loop: '('bx + 'p) -> cx.
+'('by + 'p) -> cy.
+if 'top <= 'one then append.
+'top - 'one - 'one -> before.
+if '(cleanx + 'before) - 'cx abs!= 'zero then append.
+if '(cleany + 'before) - 'cy abs!= 'zero then append.
+'top - 'one -> top.
+goto step.
+append: 'cx -> (cleanx + 'top).
+'cy -> (cleany + 'top).
+0001 + 'top -> top.
+step: 0001 + 'p -> p.
+if 'p <= 'newlen then loop.
+'top - 'one -> last.
+wrap: 0004 + 'first -> p.
+if 'p <= 'last then compare.
+overlay pop
+compare: 0001 + 'first -> after.
+'last - 'one -> before.
+if '(cleanx + 'after) - '(cleanx + 'before) abs!= 'zero then done.
+if '(cleany + 'after) - '(cleany + 'before) abs!= 'zero then done.
+'after -> first.
+'before -> last.
+goto wrap.
+done:
+overlay corners

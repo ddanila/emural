@@ -1,0 +1,31 @@
+loop: '(sourcex + 'idx) - 'dx -> wx.
+if '(flip + 'k) != 'zero then reversed.
+'(sourcey + 'idx) - 'dy -> wy.
+0001 + 'idx -> idx.
+goto transform.
+reversed: 0000 - '(sourcey + 'idx) - 'dy -> wy.
+'idx - 'one -> idx.
+transform: 'rc * 'wx - ('rs * 'wy) -> arg.
+call 'arg @divide link.
+-> ex.
+'rs * 'wx + ('rc * 'wy) -> arg.
+call 'arg @divide link.
+-> ey.
+'ax + 'ex -> ('nx + 'q).
+'ay + 'ey -> ('ny + 'q).
+0001 + 'q -> q.
+'p - 'one -> p.
+if 'p abs!= 'zero then loop.
+overlay push
+divide: 'arg sign 'zero -> rest.
+0000 -> quot.
+again: if 'denom <= 'rest then subtract.
+if 'rest abs!= 'zero then reject.
+'quot sign 'arg.
+return link
+subtract: 'rest - 'denom -> rest.
+'quot + 'scale -> quot.
+goto again.
+reject: 0001 + 'skipped -> skipped.
+0001 + 'l -> l.
+overlay next

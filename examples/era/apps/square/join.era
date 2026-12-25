@@ -1,0 +1,16 @@
+# T2 and T3. Copy the closed contour, leaving a gap after A.
+'bx + 'stride -> nx.
+'by + 'stride -> ny.
+0000 -> p.
+0000 -> q.
+loop: '('bx + 'p) -> ('nx + 'q).
+'('by + 'p) -> ('ny + 'q).
+if 'p - 'i abs!= 'zero then step.
+'q + 'count - 'one - 'one -> q.
+step: 0001 + 'q -> q.
+0001 + 'p -> p.
+if 'p <= '(lengths + 'depth) then loop.
+'q - 'one -> newlen.
+0001 + 'i -> q.
+'count - 'one - 'one -> p.
+overlay rotate

@@ -109,9 +109,31 @@ def schedule():
     print("Y253–267 shop, priorities, overlap, reserve, rounding and exhaustion passed")
 
 
+def square():
+    for key in ("triangles", "rectangles", "rotated", "mirror", "impossible"):
+        d = data("square", key)
+        r = run("square", d)
+        assert r["decoded"]["solved"] == (key != "impossible")
+        if key == "mirror":
+            assert r["reference"]["mask"] == 1 and r["reference"]["rollbacks"] > 0
+            assert not run("square", dict(d, mirror=False))["decoded"]["solved"]
+    d = data("square")
+    assert run("square", dict(d, side=4.01, epsilon=0.1))["status"] == 1
+    assert run("square", dict(d, side=4.01, epsilon=0.05))["status"] == 2
+    assert run("square", d)["reference"]["rollbacks"] == 2
+    if "--extended" in sys.argv:
+        for size in range(1, 10):
+            tri = [[0, 0], [0, size], [size, 0]]
+            assert run("square", dict(d, side=size, pieces=[tri, tri]))["status"] == 1
+    print(
+        "Y267–281 rotations, contour rollback, reflection, tolerance and exhaustion passed"
+    )
+
+
 if __name__ == "__main__":
     overlays()
     if "--overlays" not in sys.argv:
         weights()
         linear()
         schedule()
+        square()
