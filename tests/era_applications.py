@@ -42,7 +42,7 @@ assert [r["id"] for r in inventory] == [f"VII.{n}" for n in range(1, 8)] + [
 assert {
     p for r in inventory for p in range(int(r["first_scan"]), int(r["last_scan"]) + 1)
 } == set(range(238, 288))
-assert [r["id"] for r in inventory if r["review"] == "inferred"] == ["E08"]
+assert inventory[14]["id"] == "E08" and inventory[14]["review"] == "reviewed"
 assert all(r["implementation"] != "-" for r in inventory[:7])
 for r in inventory:
     assert None not in r and all(r.values())

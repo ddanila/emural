@@ -576,10 +576,10 @@ Y,279,276,VII.6,partial,Coordinate transformation listing,1593,635,20,low-mean
 Y,280,277,VII.6,unresolved,P33 slope product and rollback,1508,677,19,low-mean
 Y,281,278,VII.7,partial,Mirror continuation and uniform grid lookup,1380,1007,9,
 Y,282,279,VII.7,partial,Associative search and repeated keys,1460,1276,7,
-Y,283,280,VII.8,unresolved,Repeated matches and unnumbered paragraph after exercise 7,1675,1411,6,
+Y,283,280,VII.8,partial,Repeated matches and exercises 1 through 8 including alternative techniques,1675,1411,6,
 Y,284,281,VII.8,partial,Exercises 9 to 17,1762,1544,3,
-Y,285,282,VII.8,partial,Exercises 17 to 21,1708,1514,6,
-Y,286,283,VII.8,partial,Exercises 21 to 23,1717,1496,5,
+Y,285,282,VII.8,unresolved,Exercise 17 uses undefined y zero and exercises 18 through 21,1708,1514,6,
+Y,286,283,VII.8,unresolved,Exercises 21 through 23 including repeated clause in 22,1717,1496,5,
 Y,287,284,VII.8,partial,Exercises 23 to 31,1467,1414,1,
 Y,288,285,back.refs,partial,Smolnikov citation 16,1928,1789,0,ural-string
 Y,289,286,back.refs,indexed,,994,975,0,

@@ -86,10 +86,8 @@ programs and metadata are committed. The PDFs and automatic text stay local.
 
 The catalogue uses inclusive PDF ranges. Shared boundary pages belong
 to both entries. Y238–287 contain seven application sections followed
-by exercises through number 31. Y283 ends with an unnumbered instruction
-to rework examples 1–7 using different programming techniques. Y284 starts
-at 9. **E08 is an inferred catalogue slot** for the unnumbered material.
-The scans do not establish whether a separate exercise was lost.
+by exercises through number 31. Y283 explicitly numbers the instruction to rework
+examples 1–7 as exercise 8. Y284 continues with exercise 9.
 
 Reviewed entries record a visual check of the relevant algorithm or
 exercise prompt. The [application guide](../../examples/era/apps/overlays.md) maps the

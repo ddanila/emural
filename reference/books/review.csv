@@ -132,9 +132,9 @@ Y,279,partial,Coordinate transformation listing
 Y,280,unresolved,P33 slope product and rollback
 Y,281,partial,Mirror continuation and uniform grid lookup
 Y,282,partial,Associative search and repeated keys
-Y,283,unresolved,Repeated matches and unnumbered paragraph after exercise 7
+Y,283,partial,Repeated matches and exercises 1 through 8 including alternative techniques
 Y,284,partial,Exercises 9 to 17
-Y,285,partial,Exercises 17 to 21
-Y,286,partial,Exercises 21 to 23
+Y,285,unresolved,Exercise 17 uses undefined y zero and exercises 18 through 21
+Y,286,unresolved,Exercises 21 through 23 including repeated clause in 22
 Y,287,partial,Exercises 23 to 31
 Y,288,partial,Smolnikov citation 16
