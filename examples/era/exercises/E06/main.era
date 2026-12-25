@@ -1,0 +1,12 @@
+float
+'arg * 'arg -> square.
+fixed
+if 'arg <= 'nil then negative.
+float
+'pos + 'square -> pos.
+fixed
+goto next.
+negative: float
+'neg + 'square -> neg.
+fixed
+next:

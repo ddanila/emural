@@ -1,0 +1,9 @@
+'arg sign 'zero -> val.
+float
+'val - 'bound -> delta.
+fixed
+if 'delta <= 'nil then found.
+goto next.
+found: 'seqptr + 'i + 'i -> address.
+goto finish.
+next:

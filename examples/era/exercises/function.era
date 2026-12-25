@@ -1,0 +1,9 @@
+'arg sign 'zero -> val.
+float
+'val - 'two -> delta.
+fixed
+@dispatch
+quadratic: float
+'val * 'val * 'half -> val.
+fixed
+emit: @emit

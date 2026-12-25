@@ -1,0 +1,189 @@
+"""Build and independently verify Yushchenko's Chapter VII exercise decks."""
+import argparse
+import json
+import math
+import shutil
+import tempfile
+from fractions import Fraction as Q
+from pathlib import Path
+
+import era_float as fp
+from era_data import ROOT,require
+from era_overlay import Job,save,short,signed
+
+HOME=ROOT.parent/"exercises"
+IDS=[f"E{i:02}" for i in range(1,32)]
+SEARCH={"E15","E16","E19","E22","E24","E25","E26"}
+TECH=["switch","increment","decrement","fixator","offset","loop","fixator"]
+def variants(key):
+    if key=="E08":return IDS[:7]
+    extra=[]
+    if key in IDS[:7]:extra.append(TECH[IDS.index(key)])
+    if key in SEARCH:extra.append("minus-prime")
+    if key in ("E17","E22"):extra.append("literal")
+    if key=="E23":extra.append("exchange")
+    return ["standard",*extra]
+
+def template(name):
+    return (HOME/(name+".era")).read_text()
+
+class Exercise(Job):
+    def __init__(self,key,variant,floating=False):
+        super().__init__(key,floating)
+        self.variant=variant
+        self.types={}
+        self.outputs={}
+        self.printed=[]
+        self.scalar("minuszero",0o400000,"raw")
+        self.cells("i j k p q t u link")
+        if floating:
+            for name,v in (("nil",0),("unit",1),("two",2),("half","1/2")):
+                self.scalar(name,v,"real")
+
+    def array(self,name,values,kind="int",header=False):
+        values=list(values)
+        width=2 if kind in ("real","word") else 1
+        encode={"real":lambda x:fp.pack(Q(x)),"int":short,"raw":int,"word":int}[kind]
+        if header:
+            self.scalar(name+"size",len(values))
+        self.types[name]=kind
+        addr=self.reserve(name,[encode(x) for x in values] or [0],width,even=True)
+        if width==2:self.reserve(name+"ptr",[addr])
+        return addr
+
+    def scalar(self,name,value=0,kind="int"):
+        return self.array(name,[value],kind)
+
+    def alloc(self,names,kind="int"):
+        for name in names.split():self.scalar(name,0,kind)
+
+    def module_text(self,name,body):
+        self.module(name,body.replace("@done","0001 -> status. halt."))
+
+    def result(self,name,expected):
+        vals=expected if isinstance(expected,list) else [expected]
+        raw=self.read(self.mem,name)[:len(vals)]
+        kind=self.types[name]
+        actual=[{"real":lambda x:float(fp.unpack(x)),"int":signed,"word":int,"raw":int}[kind](x) for x in raw]
+        require(len(actual)==len(vals) and all(math.isclose(a,float(b),abs_tol=2e-6,rel_tol=3e-6) if kind=="real" else a==b for a,b in zip(actual,vals)),f"{self.name} {name}: {actual} expected {vals}")
+        self.outputs[name]=actual if isinstance(expected,list) else actual[0]
+
+    def prints(self,values,kind="real"):
+        self.printed.extend((v,kind) for v in values)
+
+    def verify_print(self):
+        require(len(self.printer)==len(self.printed),"printer count")
+        for w,(v,kind) in zip(self.printer,self.printed,strict=True):
+            raw=int(w,8)
+            require(math.isclose(float(fp.unpack(raw)),float(v),abs_tol=2e-6,rel_tol=3e-6) if kind=="real" else signed(raw>>18)==v,"printer value")
+
+def functions(key,d,v):
+    a=Exercise(key,v,True)
+    values=d.get("values",[d.get("x",0)])
+    if key in ("E02","E03"):
+        require(0<=d["n"]<=64,"grid size")
+        values=[Q(d["x"])+i*Q(d["h"]) for i in range(d["n"]+1)]
+        a.scalar("arg",d["x"],"real")
+        a.scalar("step",d["h"],"real")
+    else:
+        a.array("seq",values,"real",True)
+        a.alloc("arg","real")
+    n=len(values)
+    a.scalar("n",n)
+    a.scalar("last",max(0,n-1))
+    a.alloc("val delta pos neg square product difference","real")
+    a.array("out",[0]*n,"real")
+    a.scalar("bound",d.get("epsilon",0),"real")
+    a.alloc("address choice")
+    alt=v!="standard"
+    start="0000 -> i."
+    test="loop: if 'n <= 'i then finish."
+    fetch="'('seqptr + 'i + 'i) -> arg."
+    advance="0001 + 'i -> i.\ngoto loop."
+    if key in ("E02","E03"):
+        fetch=""
+        advance="float\n'arg + 'step -> arg.\nfixed\n"+advance
+        if key=="E02" and alt:
+            test="loop:"
+            advance=advance.replace("goto loop.","if 'i <= 'last then loop.")
+        if key=="E03" and alt:
+            start="'n -> k."
+            test="loop: if 'k <= 'zero then finish."
+            advance="'k - 'one -> k.\n"+advance
+    elif v=="fixator":
+        start="'seqptr -> p."
+        fetch="''p -> arg."
+        advance="0002 + 'p -> p.\n"+advance
+    elif v=="offset":
+        start="0000 -> k."
+        fetch="'('seqptr + 'k) -> arg."
+        advance="0002 + 'k -> k.\n"+advance
+    elif v=="loop":
+        test="if 'n <= 'zero then finish.\ninner -1 'last."
+        advance="0001 + 'i -> i.\nend1."
+    body=template("function" if key<="E04" else key+"/main")
+    post=""
+    if key<="E04":
+        dispatch="if 'delta <= 'minuszero then emit."
+        if v=="switch":
+            dispatch=template("E08/switch")
+        body=body.replace("@dispatch",dispatch).replace("@emit","print 'val." if key=="E02" else "'val -> ('outptr + 'i + 'i).")
+    if key=="E06":post="float\n'pos - 'neg -> difference.\n'pos * 'neg -> product.\nfixed"
+    a.module_text("main","\n".join([start,test,fetch,body,advance,"finish:",post,"@done"]))
+    def check():
+        xs=list(map(Q,values))
+        if key<="E04":
+            out=[abs(x) if abs(x)<2 else x*x/2 for x in xs]
+            if key=="E02":a.prints(out)
+            else:a.result("out",out)
+        elif key=="E07":
+            a.result("address",next((a.names["seq"]+2*i for i,x in enumerate(xs) if abs(x)<=Q(d["epsilon"])),0))
+        else:
+            pos=sum(x*x for x in xs if x>0)
+            neg=sum(x*x for x in xs if x<0)
+            a.result("pos",pos)
+            if key=="E06":
+                a.result("neg",neg)
+                a.result("difference",pos-neg)
+                a.result("product",pos*neg)
+    return a,check
+
+def prepare(key,d,v):
+    if key<="E07":return functions(key,d,v)
+    raise ValueError(key)
+
+def dataset(key,variant):
+    return json.loads((HOME/(variant if key=="E08" else key)/"default.json").read_text())
+
+def build(key,d,folder,runner,variant):
+    require(variant in variants(key),"unsupported variant")
+    base=variant if key=="E08" else key
+    style=TECH[IDS.index(base)] if key=="E08" else variant
+    a,check=prepare(base,d,style)
+    with tempfile.TemporaryDirectory() as tmp:
+        path=Path(tmp)
+        report=a.link(path,runner)
+        require(a.get("status")==1,"exercise did not finish")
+        check()
+        a.verify_print()
+        report.update(exercise=key,variant=variant,technique=style,decoded=a.outputs)
+        save(path/"dataset.json",d)
+        save(path/"report.json",report)
+        shutil.copytree(path,folder,dirs_exist_ok=True)
+    return report
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("key",choices=IDS+["all"])
+    parser.add_argument("--data",type=Path)
+    parser.add_argument("--variant")
+    parser.add_argument("--verify",default="build/ural-run")
+    parser.add_argument("-o",type=Path,required=True)
+    args=parser.parse_args()
+    for key in IDS if args.key=="all" else [args.key]:
+        for v in [args.variant] if args.variant else variants(key) if args.key=="all" or key=="E08" else ["standard"]:
+            d=json.loads(args.data.read_text()) if args.data else dataset(key,v)
+            dest=args.o/key/v if args.key=="all" else args.o/v if key=="E08" and not args.variant else args.o
+            r=build(key,d,dest,args.verify,v)
+            print(key,v,r["decoded"])
+if __name__=="__main__":main()

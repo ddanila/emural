@@ -1,0 +1,5 @@
+if 'arg <= 'nil then next.
+float
+'arg * 'arg + 'pos -> pos.
+fixed
+next:
