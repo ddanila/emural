@@ -15,11 +15,11 @@ def run(key,d=None,v="standard"):
         return report["decoded"],report["printer"]
 
 baseline={}
-for key in ex.IDS[:20]:
+for key in ex.IDS[:22]:
     for variant in ex.variants(key):
         got=run(key,v=variant)
         if variant=="standard":baseline[key]=got
-        elif variant!="literal":assert got==baseline[variant if key=="E08" else key]
+        elif variant not in ("literal","print"):assert got==baseline[variant if key=="E08" else key]
     print(key,"passed",flush=True)
 for x in (-2,0,1,2):
     run("E01",{"x":x},"switch")
@@ -37,3 +37,7 @@ for v in ("standard","minus-prime"):
 run("E17",{"x":[0,0],"y":[1,2]})
 for src,dst in [([1,2,3],[0,1,2]),([0,2,4],[2,4,0]),([0,1],[0,1]),([],[])]:
     run("E20",{"values":[1,2,3,4,5],"source":src,"destination":dst})
+for v in ("standard","print"):
+    run("E21",{"x":[0,-1,3],"y":[0,-2]},v)
+for v in ("standard","minus-prime"):
+    run("E22",{"x":[3,3],"y":[0,1]},v)

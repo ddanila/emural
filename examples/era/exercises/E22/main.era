@@ -1,0 +1,20 @@
+loop: if 'xsize <= 'i then done.
+'xptr + 'i + 'i -> addr.
+''addr -> needle.
+'yptr -> cursor.
+0000 -> count.
+@search
+if 'count <= 'zero then missing.
+0001 + 'present -> present.
+if 'first != 'zero then maximum.
+'addr -> first.
+maximum: if 'count <= 'best then step.
+'count -> best.
+'addr -> winner.
+goto step.
+missing: if 'absentaddr != 'zero then step.
+'addr -> absentaddr.
+step: 0001 + 'i -> i.
+goto loop.
+done: @second -> second.
+@done

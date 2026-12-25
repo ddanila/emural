@@ -21,6 +21,7 @@ def variants(key):
     if key in IDS[:7]:extra.append(TECH[IDS.index(key)])
     if key in SEARCH:extra.append("minus-prime")
     if key in ("E17","E22"):extra.append("literal")
+    if key=="E21":extra.append("print")
     if key=="E23":extra.append("exchange")
     return ["standard",*extra]
 
@@ -325,10 +326,63 @@ def vectors(key,d,v):
                 a.result("y",right)
     return a,check
 
+def pairs(key,d,v):
+    real=key=="E21"
+    a=Exercise(key,v,real)
+    x,y=d["x"],d["y"]
+    kind="real" if real else "word"
+    bx=a.array("x",x,kind,True)
+    by=a.array("y",y,kind,True)
+    if real:
+        x,y=list(map(Q,x)),list(map(Q,y))
+        a.alloc("a b value total positive triangle lower denom","real")
+        a.alloc("same valid")
+        a.module_text("main",template(key+"/main"))
+        for shift,name in ((0,"ordinary"),(3,"shifted")):
+            size=sum(max(0,len(y)-shift-i) for i in range(len(x)))
+            a.array(name,[0]*size,"real")
+            a.array(name+"mask",[0]*size)
+            text=template(key+"/table").replace("@shift","0003 + 'j" if shift else "'j").replace("@mask",name+"mask")
+            output=f"'value -> ('{name}ptr + 'k + 'k)." if v=="standard" else "print 'value."
+            a.module_text(name,text.replace("@output",output).replace("@end","@done" if shift else "\noverlay shifted"))
+        def check():
+            products=[(i,j,r*s) for i,r in enumerate(x) for j,s in enumerate(y)]
+            a.result("total",sum(x)*sum(y))
+            a.result("positive",sum(z for i,j,z in products if z>0))
+            a.result("same",sum((r>0)==(s>0) and (r<0)==(s<0) for r in x for s in y))
+            a.result("triangle",sum(z for i,j,z in products if i<=j))
+            a.result("lower",sum(z for i,j,z in products if i>j and z>0))
+            for shift,name in ((0,"ordinary"),(3,"shifted")):
+                args=[(r,s) for i,r in enumerate(x) for s in y[i+shift:]]
+                values=[r*s/(r*r+s*s) if r or s else 0 for r,s in args]
+                a.result(name+"mask",[int(bool(r or s)) for r,s in args])
+                if v=="standard":a.result(name,values)
+                else:a.prints(values)
+    else:
+        search_cells(a)
+        a.initial[a.names["limit"]]=by+2*len(y)
+        a.alloc("needle","word")
+        a.alloc("count addr present first absentaddr second best winner")
+        a.array("matches",[0]*len(y))
+        search_module(a,"main",template("E22/main").replace("@second","'first" if v=="literal" else "'absentaddr"),template("E22/match"))
+        def check():
+            freq=[y.count(t) for t in x]
+            best=max(freq,default=0)
+            first=next((i for i,n in enumerate(freq) if n),None)
+            addr=bx+2*first if first is not None else 0
+            a.result("first",addr)
+            a.result("second",addr if v=="literal" else next((bx+2*i for i,n in enumerate(freq) if not n),0))
+            a.result("present",sum(n>0 for n in freq))
+            a.result("best",best)
+            a.result("winner",bx+2*freq.index(best) if best else 0)
+            a.result("matches",[by+2*i for i,t in enumerate(y) if first is not None and t==x[first]])
+    return a,check
+
 def prepare(key,d,v):
     if key<="E07":return functions(key,d,v)
     if key<="E14":return numbers(key,d,v)
     if key<="E20":return vectors(key,d,v)
+    if key<="E22":return pairs(key,d,v)
     raise ValueError(key)
 
 def dataset(key,variant):
