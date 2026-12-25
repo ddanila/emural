@@ -1,0 +1,5 @@
+rapidocr==3.10.1
+openvino==2026.5.1
+opencv-python-headless==5.1.0.95
+numpy==2.5.5
+pymupdf==2.3

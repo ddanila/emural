@@ -21,32 +21,59 @@ presented a certificate for `starling13.su` without the `www` hostname.
 The downloads used HTTPS with certificate verification disabled. These
 hashes record the bytes received and cannot authenticate the publisher.
 
-## Local Russian OCR
+## Local Russian OCR with PP-OCRv5
 
-Run `python3 recognize.py` from this directory with Python 3, Pillow,
-DjVuLibre (`ddjvu` and `djvused`), Poppler (`pdfunite` and `pdftotext`),
-GNU `sha256sum`, and Tesseract 5 with Russian language data installed.
-The script checks the four scans against the manifest and runs offline.
-The initial run used Tesseract 5.5.0 and a local `rus.traineddata` with
-SHA-256 `e16e5e036cce1d9ec2b00063cf8b54472625b9e14d893a169e2b0dedeb4df225`.
-For a custom model, point `TESSDATA_PREFIX` at a directory containing the
-model, `pdf.ttf`, and the Tesseract `configs` directory.
+The current outputs live under `ocr/ppocr/`. The pipeline reads the original
+DjVu files and uses two neural networks locally through RapidOCR and OpenVINO.
+The first detects text regions. The second recognizes East Slavic text.
+Neither stage reads any earlier Tesseract output. The partial fifth book is
+already text in `wiki/kopyssky_pirogov_1.md`.
 
-Each book has three local outputs in `ocr/`, named after the source scan.
+### Setup
 
-- The searchable PDF shows grayscale scans with a hidden text layer. Sideways
-  figures are rotated for reading. Starting at scan 166 of volume 2, the
-  images are reduced by a factor of three to match the preceding pages.
-  Use the original DjVu for fine schematic details.
-- The UTF-8 text file separates pages with form feeds. Scan numbers start
-  at 1 and can differ from printed page numbers.
-- The CSV lists word counts and mean Tesseract word confidence. It flags
-  pages with fewer than 20 words or mean confidence below 70. These flags
-  help prioritize review. They do not measure transcription accuracy.
+Use Python 3.12 with DjVuLibre (`ddjvu` and `djvused`), GNU `sha256sum`,
+and DejaVu Sans at `/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf`.
+From this directory, install the runtime and download the two ONNX models
+once. The hashes come from RapidOCR 3.10.1's model manifest.
 
-Per-page text, PDFs, and TSV word coordinates are in `ocr/pages/<book>/`.
-Rerunning reuses complete page sets. Move a page's files out of that
-directory to recognize it again, or move the whole book directory after
-changing models. Check formulas, octal values, and diagram labels against
-the scans before using them. The fifth book is already available as text
-in `wiki/kopyssky_pirogov_1.md`.
+```sh
+uv venv --python 3.12 ocr/vision-env
+uv pip install --python ocr/vision-env/bin/python -r requirements-ocr.txt
+mkdir -p ocr/models
+base=https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5
+curl -fSL --output-dir ocr/models -O "$base/det/ch_PP-OCRv5_det_mobile.onnx"
+curl -fSL --output-dir ocr/models -O "$base/rec/eslav_PP-OCRv5_rec_mobile.onnx"
+(cd ocr/models && sha256sum -c ../../MODEL_SHA256SUMS)
+```
+
+### Offline recognition and export
+
+```sh
+ocr/vision-env/bin/python recognize.py
+ocr/vision-env/bin/python export_ocr.py
+```
+
+Recognition checks source and model hashes, rotates sideways figures, and
+reduces the unusually large scans starting at page 166 of volume 2 by a
+factor of three. It retries fragmented lines of prose as a single crop when
+the boxes are close together. It accepts a retry only if confidence rises
+to at least 0.85 and the length changes by at most 10%.
+
+Each book has three outputs under `ocr/ppocr/`.
+
+- The PDF shows grayscale scans with a hidden, searchable text layer.
+- UTF-8 text uses form feeds between pages. Scan numbers start at 1 and
+  may differ from printed page numbers.
+- The CSV lists each page's character count, mean region score, and count
+  of regions below 0.8. It flags pages under 100 characters or with a
+  mean score below 0.8. Scores are model estimates, not measured accuracy.
+
+The cache under `pages/<book>/` within that directory contains raw detections
+in `NNNN.json` and the selected readings in `NNNN.rows` as JSON arrays of
+rows. Each region in a row stores `[left, top, right, bottom, text, score]`
+in pixels relative to the rendered page. Reruns reuse these files. Move both
+files aside to repeat a page or the entire directory to change models.
+
+Check machine words, formulas, and schematic labels against the scans.
+The recognizer sometimes confuses Cyrillic, Latin, and numeric characters.
+Use the original DjVu for fine schematic details.

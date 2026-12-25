@@ -1,18 +1,20 @@
-"""Recognize local DjVu scans with Tesseract and DjVuLibre."""
-import csv
+"""Offline PP-OCRv5 inference on original Ural scans."""
+
+import itertools
+import json
 import os
-from concurrent.futures import ThreadPoolExecutor
+import re
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
-from statistics import mean
 from subprocess import check_output, run
-from tempfile import TemporaryDirectory
+
+import cv2
+import numpy as np
+from rapidocr import EngineType, LangRec, ModelType, OCRVersion, RapidOCR
 
 ROOT = Path(__file__).resolve().parent
-OUT = ROOT / "ocr"
-os.environ["OMP_THREAD_LIMIT"] = "1"
-
-
 # One-based scan numbers. These figures and tables were printed sideways.
+# fmt: off
 CLOCKWISE = {
     "zhdanyuk_ural_pult": {14},
     "tu2": {
@@ -22,81 +24,160 @@ CLOCKWISE = {
         148, 150, 153, 156, 161, 169, 184, 187, 189, 221, 224,
     },
 }
+# fmt: on
+
+OUT = ROOT / "ocr" / "ppocr"
+MODELS = ROOT / "ocr" / "models"
+
+
+def initialize():
+    global engine
+    cv2.setNumThreads(1)
+    engine = RapidOCR(
+        params={
+            "Global.use_cls": False,
+            "Global.text_score": 0.3,
+            "Global.max_side_len": 3200,
+            "EngineConfig.openvino.inference_num_threads": 1,
+            "EngineConfig.openvino.enable_cpu_pinning": False,
+            "Det.engine_type": EngineType.OPENVINO,
+            "Rec.engine_type": EngineType.OPENVINO,
+            "Rec.rec_batch_num": 1,
+            "Det.ocr_version": OCRVersion.PPOCRV5,
+            "Rec.ocr_version": OCRVersion.PPOCRV5,
+            "Det.model_type": ModelType.MOBILE,
+            "Rec.model_type": ModelType.MOBILE,
+            "Det.model_path": str(MODELS / "ch_PP-OCRv5_det_mobile.onnx"),
+            "Rec.model_path": str(MODELS / "eslav_PP-OCRv5_rec_mobile.onnx"),
+            "Rec.lang_type": LangRec.ESLAV,
+            "Det.limit_side_len": 1440,
+            "Det.limit_type": "max",
+        }
+    )
+
+
+def page_image(source, number):
+    scale = 3 if source.stem == "tu2" and number >= 166 else 1
+    data = check_output(
+        ["ddjvu", "-format=pgm", f"-subsample={scale}", f"-page={number}", source, "-"]
+    )
+    gray = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_GRAYSCALE)
+    if number in CLOCKWISE.get(source.stem, set()):
+        gray = cv2.rotate(gray, cv2.ROTATE_90_CLOCKWISE)
+    return gray
+
+
+def rows(lines):
+    """Join fragments at the same baseline without flattening table rows."""
+    boxes = []
+    for line in lines:
+        x, y = zip(*line["box"])
+        text = line["text"].strip()
+        if text:
+            boxes.append((min(x), min(y), max(x), max(y), text, line["score"]))
+    row = []
+    for box in sorted(boxes, key=lambda b: b[1] + b[3]):
+        if row:
+            _, top, _, bottom, *_ = row[0]
+            if abs((box[1] + box[3]) - (top + bottom)) > 0.85 * min(
+                bottom - top, box[3] - box[1]
+            ):
+                yield sorted(row)
+                row = []
+        row.append(box)
+    if row:
+        yield sorted(row)
+
+
+def refine(gray, lines):
+    """Retry split prose as one image, preserving separate table cells."""
+    result = []
+    for row in rows(lines):
+        x = min(b[0] for b in row)
+        y = min(b[1] for b in row)
+        right = max(b[2] for b in row)
+        bottom = max(b[3] for b in row)
+        original = " ".join(b[4] for b in row)
+        if (
+            len(row) > 1
+            and len(re.findall("[А-Яа-яЁё]", original)) >= 15
+            and not re.search(r"\d{3}", original)
+            and all(b[0] - a[2] < bottom - y for a, b in itertools.pairwise(row))
+        ):
+            crop = gray[max(y, 0) : bottom, max(x, 0) : right]
+            res = engine(cv2.cvtColor(crop, cv2.COLOR_GRAY2BGR), use_det=False)
+            if res.txts:
+                text = " ".join(res.txts[0].split())
+                score = float(res.scores[0])
+                weighted = sum(len(b[4]) * b[5] for b in row) / sum(
+                    len(b[4]) for b in row
+                )
+                if (
+                    score > weighted
+                    and 0.9 <= len(text) / len(original) <= 1.1
+                    and score >= 0.85
+                ):
+                    row = [(x, y, right, bottom, text, round(score, 5))]
+        result.append(row)
+    return result
 
 
 def recognize(job):
     source, number = job
     folder = OUT / "pages" / source.stem
     folder.mkdir(parents=True, exist_ok=True)
-    name = f"{number:04d}"
-    if all((folder / (name + ext)).exists() for ext in (".pdf", ".tsv", ".txt")):
-        return
-    with TemporaryDirectory(dir=folder) as tmp:
-        image = Path(tmp) / "scan.pgm"
-        # The last section has three times as many pixels per linear unit.
-        scale = 3 if source.stem == "tu2" and number >= 166 else 1
-        run(["ddjvu", "-format=pgm", f"-subsample={scale}", f"-page={number}",
-             source, image], check=True)
-        if number in CLOCKWISE.get(source.stem, set()):
-            from PIL import Image
-            with Image.open(image) as scan:
-                image = Path(tmp) / "upright.pgm"
-                scan.transpose(Image.Transpose.ROTATE_270).save(image)
-        run(["tesseract", image, Path(tmp) / name, "-l", "rus", "--dpi", "300",
-             "txt", "tsv", "pdf"], check=True)
-        for ext in (".pdf", ".tsv", ".txt"):
-            result = Path(tmp) / (name + ext)
-            result.replace(folder / result.name)
+    path = folder / f"{number:04d}.json"
+    gray = None
+    if not path.exists():
+        gray = page_image(source, number)
+        result = engine(cv2.cvtColor(gray, cv2.COLOR_GRAY2BGR), use_det=True)
+        lines = []
+        if result.txts:
+            for box, text, score in zip(
+                result.boxes, result.txts, result.scores, strict=True
+            ):
+                lines.append(
+                    {
+                        "box": box.round().astype(int).tolist(),
+                        "text": text,
+                        "score": round(float(score), 5),
+                    }
+                )
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text(
+            json.dumps({"shape": gray.shape, "lines": lines}, ensure_ascii=False),
+            encoding="utf-8",
+        )
+        tmp.replace(path)
+    output = path.with_suffix(".rows")
+    if not output.exists():
+        if gray is None:
+            gray = page_image(source, number)
+        lines = json.loads(path.read_text(encoding="utf-8"))["lines"]
+        grouped = refine(gray, lines)
+        tmp = output.with_suffix(".rows.tmp")
+        tmp.write_text(json.dumps(grouped, ensure_ascii=False), encoding="utf-8")
+        tmp.replace(output)
+    return path
 
 
-def assemble(source, count):
-    folder = OUT / "pages" / source.stem
-    pages = [folder / f"{n:04d}" for n in range(1, count + 1)]
-    pdf = OUT / (source.stem + ".pdf")
-    with TemporaryDirectory(dir=OUT) as tmp:
-        merged = Path(tmp) / pdf.name
-        run(["pdfunite", *(p.with_suffix(".pdf") for p in pages), merged], check=True)
-        extracted = check_output(["pdftotext", merged, "-"]).decode().split("\f")
-        if len(extracted) != count + 1 or extracted[-1].strip():
-            raise ValueError(f"Unexpected page count for {pdf}")
-        merged.replace(pdf)
-
-    with pdf.with_suffix(".txt").open("w", encoding="utf-8") as book, \
-            pdf.with_suffix(".csv").open("w", newline="", encoding="utf-8") as report:
-        writer = csv.writer(report)
-        writer.writerow(["scan_page", "words", "mean_confidence", "review"])
-        for n, page in enumerate(pages, 1):
-            text = page.with_suffix(".txt").read_text(encoding="utf-8").strip()
-            if any(c.isalpha() for c in text) and not extracted[n - 1].strip():
-                raise ValueError(f"Missing PDF text on {page}")
-            if n > 1:
-                book.write("\f")
-            book.write(text + "\n")
-            with page.with_suffix(".tsv").open(encoding="utf-8") as tsv:
-                rows = csv.DictReader(tsv, delimiter="\t", quoting=csv.QUOTE_NONE)
-                scores = [float(r["conf"]) for r in rows
-                          if r["level"] == "5" and (r["text"] or "").strip()]
-            flags = []
-            if len(scores) < 20:
-                flags.append("sparse")
-            if scores and mean(scores) < 70:
-                flags.append("low confidence")
-            writer.writerow([n, len(scores), round(mean(scores), 1) if scores else "",
-                             ", ".join(flags)])
+def books():
+    for line in (ROOT / "SHA256SUMS").read_text().splitlines():
+        source = ROOT / line.split(maxsplit=1)[1]
+        yield source, int(check_output(["djvused", source, "-e", "n"]))
 
 
 def main():
     run(["sha256sum", "-c", "SHA256SUMS"], cwd=ROOT, check=True)
-    if not os.environ.get("TESSDATA_PREFIX") and (OUT / "tessdata").is_dir():
-        os.environ["TESSDATA_PREFIX"] = str(OUT / "tessdata")
-    with ThreadPoolExecutor(max_workers=min(10, os.cpu_count() or 1)) as pool:
-        sources = [ROOT / line.split(maxsplit=1)[1]
-                   for line in (ROOT / "SHA256SUMS").read_text().splitlines()]
-        for source in sorted(sources, key=lambda f: f.stat().st_size):
-            count = int(check_output(["djvused", source, "-e", "n"]))
-            print(source.name, count, flush=True)
-            list(pool.map(recognize, ((source, n) for n in range(1, count + 1))))
-            assemble(source, count)
+    run(["sha256sum", "-c", ROOT / "MODEL_SHA256SUMS"], cwd=MODELS, check=True)
+    jobs = [
+        (s, i) for s, n in sorted(books(), key=lambda b: b[1]) for i in range(1, n + 1)
+    ]
+    with ProcessPoolExecutor(
+        max_workers=min(6, os.cpu_count() or 1), initializer=initialize
+    ) as pool:
+        for path in pool.map(recognize, jobs):
+            print(path.relative_to(OUT), flush=True)
 
 
 if __name__ == "__main__":
