@@ -18,10 +18,10 @@ def data(name, stem=None):
     return json.loads((ROOT / name / ((stem or DEFAULT[name]) + ".json")).read_text())
 
 
-def run(name, d):
+def run(name, d, literal=False):
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp)
-        report = build(name, d, path, runner)
+        report = build(name, d, path, runner, literal)
         manifest = report["memory"]
         assert manifest["peak_halves"] <= 2048
         assert report["runs"]["reload.upt"]["magnetic_reads"] >= 2
@@ -61,6 +61,7 @@ def weights():
     run("weights", general)
     rejects(run, "weights", dict(general, symmetric=True))
     sym = data("weights", "symmetric")
+    assert run("weights", sym, True)["decoded"] != run("weights", sym)["decoded"]
     for samples in (
         sym["input"],
         [[1] * 23 for _ in range(23)],
@@ -90,6 +91,7 @@ def schedule():
     d = data("schedule")
     rows = run("schedule", d)["decoded"]["operations"]
     assert rows[0][0] == 0 and rows[3][-2] < rows[0][-1] and len(rows) == 6
+    assert run("schedule", d, True)["decoded"]["operations"][0][0] == 1
     d.update(shift=10, epsilon=1)
     d["batches"] = d["batches"][-1:]
     batch = d["batches"][0]

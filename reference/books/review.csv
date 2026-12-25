@@ -93,8 +93,44 @@ Y,240,partial,Sparse consumption table and demand encoding
 Y,241,partial,Group markers and increment and plan arrays
 Y,242,unresolved,Demand cleared per row and piecewise table specification
 Y,243,partial,Sigma interval bounds and subroutine linkage
-Y,244,unresolved,Program uses b5 where K(n) was assigned to d5
-Y,281,partial,Uniform grid and binary step lookup
+Y,244,unresolved,Sigma b5 conflict and rectangular weighted sum
+Y,245,unresolved,Window origins and triangular weight divisors
+Y,246,partial,Eight sample accumulation and R conjunction
+Y,247,partial,Constraints and nonnegative coordinates
+Y,248,partial,First violation and objective inequality
+Y,249,partial,Gradient recurrence
+Y,250,partial,Tightening objective and lower bound test
+Y,251,partial,Step and direction rule
+Y,252,partial,Component loop and scalar update
+Y,253,partial,Step termination and shop problem
+Y,254,partial,Operations and two time inequalities
+Y,255,partial,Batch and machine data
+Y,256,partial,Scheduling decisions
+Y,257,partial,Priority and relative wait
+Y,258,partial,Workplace group selection
+Y,259,partial,Provisional assignment
+Y,260,partial,Shift boundary adjustment
+Y,261,partial,Shift continuation and output
+Y,262,partial,Scheduling tables
+Y,263,partial,Operation and machine records
+Y,264,partial,Route traversal
+Y,265,partial,Provisional times and comparisons
+Y,266,unresolved,Priority predicate and reserve selection
+Y,267,partial,Schedule output and clockwise polygon problem
+Y,268,partial,Figure 3 lacks dimensioned vertices
+Y,269,partial,Equal edge tolerance
+Y,270,partial,Contour capacity and enumeration order
+Y,271,partial,Candidate selection
+Y,272,partial,Stack and insertion
+Y,273,partial,Joining endpoints and orientation
+Y,274,partial,Rotation and translation
+Y,275,partial,Reduction of doubled edges
+Y,276,partial,Closure and square test
+Y,277,partial,Mirrors and masks
+Y,278,partial,Candidate listing and stack
+Y,279,partial,Coordinate transformation listing
+Y,280,unresolved,P33 slope product and rollback
+Y,281,partial,Mirror continuation and uniform grid lookup
 Y,282,partial,Associative search and repeated keys
 Y,283,unresolved,Repeated matches and unnumbered paragraph after exercise 7
 Y,284,partial,Exercises 9 to 17

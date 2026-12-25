@@ -5,7 +5,7 @@ from era_overlay import Job, short, signed
 from era_svg import heatmap
 
 
-def prepare(d):
+def prepare(d, literal=False):
     j = Job("weights")
     u, c = d["input"], d["kernel"]
     n, m = len(u), len(u[0])
@@ -15,12 +15,15 @@ def prepare(d):
     )
     require(len(c) == 21 and all(len(r) == 21 for r in c), "kernel must be 21 by 21")
     sym = d["symmetric"]
+    require(not literal or sym, "divisor reading requires symmetric weights")
+    j.literal = literal
     require(
-        max(abs(x) for r in u for x in r) < (64 if sym else 512), "sample magnitude"
+        max(abs(x) for r in u for x in r) < (32 if literal else 64 if sym else 512),
+        "sample magnitude",
     )
     require(max(abs(x) for r in c for x in r) < 256, "weight magnitude")
     for i, row in enumerate(u):
-        j.rows[0o100 + i] = [short(x * 256) for x in row]
+        j.rows[0o100 + i] = [short(x * (512 if literal else 256)) for x in row]
     if sym:
         for i in range(-10, 11):
             for h in range(-10, 11):
@@ -35,7 +38,7 @@ def prepare(d):
                 short(
                     c[10 + a][10 + b]
                     * 512
-                    // (8 if a == 0 else 2 if b in (0, a) else 1)
+                    // (8 if a == 0 else (4 if literal else 2) if b in (0, a) else 1)
                 )
                 for a in range(11)
                 for b in range(a + 1)
@@ -86,11 +89,28 @@ def check(j, d, folder):
         for x in range(n)
         for y in range(m)
     ]
+    if j.literal:
+        # In doubled units only axis and diagonal terms have half weight.
+        expected = [
+            v
+            + sum(
+                u[x + i][y + k] * c[i][k]
+                for i in range(21)
+                for k in range(21)
+                if (i == k == 10)
+                or (i != 10 and k != 10 and abs(i - 10) != abs(k - 10))
+            )
+            for (x, y), v in zip(
+                ((x, y) for x in range(n) for y in range(m)), expected, strict=True
+            )
+        ]
     require(
         actual == expected == [signed(int(w, 8) >> 18) for w in j.printer]
         and j.get("iterations") == len(actual),
         "weighted table mismatch",
     )
+    if j.literal:
+        actual = [v / 2 for v in actual]
     rows = [actual[i : i + m] for i in range(0, len(actual), m)]
     for name, values in (("input", u), ("kernel", c), ("output", rows)):
         heatmap(folder / (name + ".svg"), "Weighted table · " + name, values)

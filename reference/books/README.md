@@ -80,7 +80,7 @@ programs and metadata are committed. The PDFs and automatic text stay local.
 | Y I–IV | Address rank, sequence traversal and library methods provide the notation for VI. |
 | Y V | [ПП-Урал-Эра](era.md) and its input encoding. |
 | Y VI | [Instruction evidence](audit.md), [address forms and operation examples](../../tests/address_language.py) and [programs 1–7](../../examples/historical/README.md). |
-| Y VII | [Application and exercise catalogue](applications.csv) and [three executable reconstructions](../../examples/era/apps/README.md). |
+| Y VII | [Application and exercise catalogue](applications.csv) and [seven executable reconstructions](../../examples/era/apps/README.md). |
 
 ### Chapter VII inventory
 
@@ -92,7 +92,7 @@ at 9. **E08 is an inferred catalogue slot** for the unnumbered material.
 The scans do not establish whether a separate exercise was lost.
 
 Reviewed entries record a visual check of the relevant algorithm or
-exercise prompt. Conflict entries link to executable alternative readings
-through the application guide. Sections 3–6 are indexed from searchable
-text only. Exercise solutions and those four applications remain open.
+exercise prompt. The [application guide](../../examples/era/apps/overlays.md) maps the
+selected readings on Y244–281 to the four overlay jobs and records the
+conflicts and editorial choices. Exercise solutions remain open.
 The implementation column names a directory under `examples/era/apps`.

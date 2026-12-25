@@ -43,10 +43,11 @@ assert {
     p for r in inventory for p in range(int(r["first_scan"]), int(r["last_scan"]) + 1)
 } == set(range(238, 288))
 assert [r["id"] for r in inventory if r["review"] == "inferred"] == ["E08"]
+assert all(r["implementation"] != "-" for r in inventory[:7])
 for r in inventory:
     assert None not in r and all(r.values())
     if r["implementation"] != "-":
-        assert (ROOT / r["implementation"] / "main.era").is_file()
+        assert any((ROOT / r["implementation"]).glob("*.era"))
 
 with tempfile.TemporaryDirectory() as tmp:
     folder = Path(tmp)

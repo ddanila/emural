@@ -73,6 +73,7 @@ class Job(Layout):
         tape = dict(self.rows)
         manifest = {}
         listing = []
+        stops = set()
         peak = 0
         for i, (name, body) in enumerate(self.modules.items()):
             # A transfer is a tail call. Saved continuations live in common cells.
@@ -134,6 +135,8 @@ class Job(Layout):
             }
             lines = src.splitlines()
             for word, (pc, zone, idx) in zip(code, host["mapping"], strict=True):
+                if word == 0o370000:
+                    stops.add(pc + 1)
                 ln = info["source"]["lines"][zone][idx]
                 listing.append(f"{name:15} {pc:04o} {word:06o} {ln:3} {lines[ln - 1]}")
         require(not self.initial.keys() & self.runtime.keys(), "data overlaps runtime")
@@ -171,6 +174,8 @@ class Job(Layout):
         ref = None
         for prog in ("program.mem", "program.upt", "reload.upt"):
             st, mem = execute(runner, folder, prog, overlay=True)
+            pc = int(st["pc"], 8)
+            require(pc in stops and mem[pc - 1] == 0o370000, "unexpected overlay halt")
             current = ([mem[a] for a in self.initial], st["printer"], st["pc"])
             if ref is None:
                 ref = current
@@ -200,11 +205,15 @@ class Job(Layout):
 def build(name, d, folder, runner, literal):
     from importlib import import_module
 
-    require(not literal, "no literal variant in this module")
+    require(
+        not literal or name in {"weights", "schedule"},
+        "no literal variant in this module",
+    )
     app = import_module("era_" + name)
-    job = app.prepare(d)
+    job = app.prepare(d, literal=True) if literal else app.prepare(d)
     save(folder / "dataset.json", d)
     report = job.link(folder, runner)
+    report["variant"] = "literal" if literal else "standard"
     report.update(app.check(job, d, folder))
     save(folder / "report.json", report)
     return report

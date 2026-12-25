@@ -59,7 +59,8 @@ including fixed and floating roots, decimal conversions and both trigonometric
 entry points. The guide explains how to generate a single-call job.
 
 Run `make era-apps` to execute [Yushchenko’s chapter VII applications](examples/era/apps/README.md)
-for table lookup, piecewise sums and production planning. Each job checks
+for table lookup, piecewise sums, production planning, weighted windows,
+linear programming, shop scheduling and square assembly. Each job checks
 the host and Ural-native translations and verifies three loading paths.
 
 Run `make era-demo` to boot the reconstructed [ПП-Урал-Эра translator](reference/books/era.md),

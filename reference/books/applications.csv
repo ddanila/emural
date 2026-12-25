@@ -1,10 +1,10 @@
 id,first_scan,last_scan,algorithm,inputs,outputs,dependencies,review,implementation
 VII.1,238,242,Production requirements,demand and consumption coefficients and epsilon,plan and pending increments,sparse tables and iterative propagation,conflict,production
 VII.2,242,244,Piecewise function table,shared interval ends and K R and five coefficients,s(a n) table,Sigma and packed arithmetic,conflict,sigma
-VII.3,244,246,Weighted moving windows,rectangular data and 21 by 21 weights,printed weighted sums,nested traversal and symmetry,indexed,-
-VII.4,246,252,Linear programming,objective and inequality coefficients,approximate solution,gradient and step selection,indexed,-
-VII.5,253,267,Machine scheduling,routes and workplace constraints,shop schedule,selection and assignment tables,indexed,-
-VII.6,267,281,Square assembly,polygon vertices and tolerance,assembly or failure,geometry and backtracking,indexed,-
+VII.3,244,246,Weighted moving windows,rectangular data and 21 by 21 weights,printed weighted sums,nested traversal and symmetry,conflict,weights
+VII.4,246,253,Linear programming,objective and inequality coefficients,approximate solution,gradient and step selection,reviewed,linear
+VII.5,253,267,Machine scheduling,routes and workplace constraints,shop schedule,selection and assignment tables,conflict,schedule
+VII.6,267,281,Square assembly,polygon vertices and tolerance,assembly or failure,geometry and backtracking,conflict,square
 VII.7,281,283,Grid and associative lookup,grid or dictionary and query,first or all values and count,integer part and masks and minus-prime,reviewed,lookup
 E01,283,283,Piecewise evaluation,x,f(x),7.14,reviewed,-
 E02,283,283,Tabulate and print,uniform x grid,printed f values,E01,reviewed,-

@@ -8,7 +8,7 @@ from era_overlay import Job, save
 from era_svg import COLORS, SVG
 
 
-def prepare(d):
+def prepare(d, literal=False):
     machines, batches = d["machines"], d["batches"]
     require(
         machines
@@ -18,6 +18,7 @@ def prepare(d):
         "invalid shop",
     )
     j = Job("schedule")
+    j.literal = literal
 
     def scalar(key, v):
         require(type(v) is int and 0 <= v < 131072, "bad clock or input")
@@ -140,11 +141,14 @@ def prepare(d):
         "win",
         "commit",
     ):
-        j.module(name)
+        body = j.template(name)
+        if literal and name == "compete":
+            body = body.replace("'importance <= 'rival", "'rival <= 'importance")
+        j.module(name, body)
     return j
 
 
-def simulate(d):
+def simulate(d, literal):
     machines, batches = d["machines"], d["batches"]
     clock = [m.get("available", 0) for m in machines]
     shift, e = d["shift"], d["epsilon"]
@@ -213,7 +217,14 @@ def simulate(d):
             ratio = Fraction(waited * len(route), b["allowance"] * (idx + 1))
             candidates.append(
                 (
-                    (t, m, b["priority"], -max(1, ratio), t + length, p),
+                    (
+                        t,
+                        m,
+                        -b["priority"] if literal else b["priority"],
+                        -max(1, ratio),
+                        t + length,
+                        p,
+                    ),
                     waited,
                     base - len(route) + idx,
                 )
@@ -229,7 +240,7 @@ def simulate(d):
 def check(j, d, folder):
     raw = [int(w, 8) >> 18 for w in j.printer]
     rows = [raw[k : k + 5] for k in range(0, len(raw), 5)]
-    expected, status = simulate(d)
+    expected, status = simulate(d, j.literal)
     require(
         rows == expected
         and status == j.get("status")

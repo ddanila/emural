@@ -1,12 +1,15 @@
 # Yushchenko’s applications on Ural-1
 
-These are executable reconstructions of chapter VII §§1, 2 and 7 of
+These are executable reconstructions of chapter VII §§1–7 of
 *Адресное программирование* (1963). The [chapter inventory](../../../reference/books/applications.csv)
 covers Y238–287, printed pp. 235–284. Scan IDs follow the
 [edition register](../../../reference/books/README.md). The book gives
 algorithms. **All numeric datasets here are substitute inputs.**
 
 ## Run and inspect
+
+See the [overlay guide](overlays.md) for §§3–6, including commands,
+media, diagrams and limits. The single-deck examples below cover §§1, 2 and 7.
 
 From the repository root, `make era-apps` builds and verifies the default
 jobs below. Use `make era-lookup`, `make era-sigma` or `make era-production`
@@ -151,6 +154,6 @@ and the exact tolerance boundary.
 ## Regression suites
 
 `make test-era-apps` covers the chapter inventory, boundary queries,
-both printed conflicts, all six production fixtures, a skipped group,
+the printed conflicts, all six production fixtures, a skipped group,
 input rejection and media parity. It also runs under `make test`.
-`make test-era-apps-extended` adds 36 seeded jobs.
+`make test-era-apps-extended` adds 36 seeded jobs and nine more triangle sizes.
