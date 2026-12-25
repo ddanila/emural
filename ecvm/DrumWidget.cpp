@@ -62,7 +62,7 @@ void DrumWidget::on_drumScroll_valueChanged(int value)
 	this->setPosition(value);
 }
 
-void DrumWidget::on_formatGroup_buttonClicked(int newVal)
+void DrumWidget::on_formatGroup_idClicked(int newVal)
 {
 	Q_ASSERT((newVal == URAL::OCT) || (newVal == URAL::BIN));
 	

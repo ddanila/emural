@@ -47,10 +47,8 @@ int main(int argc, char** argv)
 		PultWIdget		pultWidget(ural);
 		PanelWidget		panelWidget(ural);
 		AuxControlsWidget	auxControlWidget(ural);
-		URALWrapper		wrapper(ural);
-		QThread			uralThread;
+		URALWrapper		wrapper(ural, pDevice);
 
-		wrapper.moveToThread(&uralThread);
 
 		QObject::connect(&auxControlWidget, SIGNAL(controlRegisterAddressChanged(size_t)),
 				 &panelWidget, SLOT(controlRegisterUpdated()));
@@ -59,20 +57,18 @@ int main(int argc, char** argv)
 		QObject::connect(&wrapper, SIGNAL(stopped()),
 				 &drumWidget, SLOT(updateView()));
 		QObject::connect(&pultWidget, SIGNAL(singleStep()),
-				 &wrapper, SLOT(singleStep()), Qt::QueuedConnection);
+				 &wrapper, SLOT(singleStep()));
 		QObject::connect(&pultWidget, SIGNAL(start()),
 				 &wrapper, SLOT(start()));
 		QObject::connect(&pultWidget, SIGNAL(stop()),
 				 &wrapper, SLOT(stop()));
 		QObject::connect(&wrapper, SIGNAL(tactFinished()),
-				 &panelWidget, SLOT(updateRegisters()), Qt::QueuedConnection);
+				 &panelWidget, SLOT(updateRegisters()));
 		QObject::connect(&wrapper, SIGNAL(stopped()),
-				 &panelWidget, SLOT(updateRegisters()), Qt::QueuedConnection);
+				 &panelWidget, SLOT(updateRegisters()));
 		QObject::connect(&auxControlWidget, SIGNAL(printMode(bool)),
 				 &pDevice, SLOT(setMode(bool)));
 
-		pDevice.start();
-		uralThread.start();
 
 		drumWidget.show();
 		pultWidget.show();

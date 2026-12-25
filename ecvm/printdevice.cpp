@@ -19,79 +19,41 @@
 #include "printdevice.hpp"
 #include "ui_printdevice.h"
 
-#include <unistd.h>
-
-#include <QDebug>
-
-QtPrintDevice::Worker::Worker(QtPrintDevice &owner) :
-	_owner(owner)
-{
-}
-
-void QtPrintDevice::Worker::run()
-{
-	while (true) {
-		QMutexLocker    locker(&_owner._cpuLock);
-
-		while (_owner._buffer.isEmpty())
-			_owner._cpuCondition.wait(&_owner._cpuLock);
-		_owner._startTime.start();
-		emit print(_owner._buffer);
-
-		int elapsed = _owner._startTime.elapsed();
-		if (elapsed < 640)
-			QThread::msleep(640-elapsed);
-		_owner._buffer = "";
-		_owner._uralCondition.wakeAll();
-	}
-}
-
 QtPrintDevice::QtPrintDevice(QWidget *parent) :
-	QWidget(parent),
-	ui(*(new Ui::PrintDevice)),
-	_mode(URAL::DEC),
-	_counter(0),
-	_worker(*(new Worker(*this))),
-	_groupCount(false)
+    QWidget(parent), ui(*new Ui::PrintDevice)
 {
-	ui.setupUi(this);
-
-	QObject::connect(&_worker, SIGNAL(print(QString)), this, SLOT(printBuffer(QString)),
-	   Qt::QueuedConnection);
+    ui.setupUi(this);
+    _timer.setInterval(640);
+    connect(&_timer, &QTimer::timeout, this, &QtPrintDevice::printBuffer);
 }
 
 QtPrintDevice::~QtPrintDevice()
 {
-	_worker.terminate();
-	while (_worker.isRunning());
-
-	delete &_worker;
-	delete &ui;
+    delete &ui;
 }
 
-void QtPrintDevice::start()
+void QtPrintDevice::setMode(bool enabled)
 {
-	_worker.start();
+    _panelOctal = enabled;
 }
 
-void QtPrintDevice::setMode(bool newVal)
+void QtPrintDevice::enqueue(QString line)
 {
-	if (newVal)
-		_mode = URAL::OCT;
-	else
-		_mode = URAL::DEC;
+    _pending.enqueue(line);
+    if (!_timer.isActive())
+        _timer.start();
 }
 
-void QtPrintDevice::printBuffer(QString buffer)
+void QtPrintDevice::printBuffer()
 {
-	QString str = QString("<p><strong>").append(buffer).append("</strong></p>");
-	qDebug() << str;
-	ui.textArea->append(str);
+    ui.textArea->append("<pre>" + _pending.dequeue().toHtmlEscaped() + "</pre>");
+    if (_pending.empty())
+        _timer.stop();
 }
 
 void QtPrintDevice::on_addCommentButton_clicked()
 {
-	ui.textArea->append(QString("<p><em>").append(ui.commentLine->text()).append(
+	ui.textArea->append(QString("<p><em>").append(ui.commentLine->text().toHtmlEscaped()).append(
 	    "</em></p>"));
 }
 
@@ -105,67 +67,36 @@ void QtPrintDevice::on_groupModeSwitch_toggled(bool newVal)
 	_groupCount = newVal;
 }
 
+QString QtPrintDevice::prefix()
+{
+    return _groupCount ? QString("    ") : QString("%1").arg(++_counter, 4, 10, QChar('0'));
+}
+
 void QtPrintDevice::printWord(URAL::Word_t word)
 {
-	QMutexLocker    locker(&_cpuLock);
-
-	while (!_buffer.isEmpty())
-		_uralCondition.wait(&_cpuLock);
-	_buffer = QString("&nbsp;&nbsp;&nbsp;&nbsp;").append(wordToString(word));
-	_cpuCondition.wakeAll();
+    enqueue("    " + wordToString(word));
 }
 
 void QtPrintDevice::printCommand(quint16 addr, URAL::HalfWord_t command)
 {
-	QMutexLocker    locker(&_cpuLock);
-
-	while (!_buffer.isEmpty())
-		_uralCondition.wait(&_cpuLock);
-	for (int i=9; i>=0; i-=3)
-		_buffer.append(QString::number((addr >> i)&7));
-	_buffer.append("&nbsp;&nbsp;&nbsp;&nbsp;").append(commandToString(command));
-	_cpuCondition.wakeAll();
+    enqueue(QString("%1    ").arg(addr, 4, 8, QChar('0')) + commandToString(command));
 }
 
 void QtPrintDevice::printResult(URAL::Word_t word)
 {
-	QMutexLocker    locker(&_cpuLock);
-
-	while (!_buffer.isEmpty())
-		_uralCondition.wait(&_cpuLock);
-	if (!_groupCount) {
-		++_counter;
-		_buffer = QString::number(_counter);
-		while (_buffer.size() < 4)
-			_buffer.prepend('0');
-	} else
-		_buffer = QString("&nbsp;&nbsp;&nbsp;&nbsp;");
-	_buffer.append(QString("&nbsp;&nbsp;&nbsp;&nbsp;").
-	    append(wordToString(word)));
-	_cpuCondition.wakeAll();
+    enqueue(prefix() + "    " + wordToString(word));
 }
 
 void QtPrintDevice::lineFeed()
 {
-	QMutexLocker    locker(&_cpuLock);
-
-	while (!_buffer.isEmpty())
-		_uralCondition.wait(&_cpuLock);
-	if (_groupCount) {
-		++_counter;
-		_buffer = QString::number(_counter);
-		while (_buffer.size() < 4)
-			_buffer.prepend('0');
-	} else
-		_buffer = ' ';
-	_cpuCondition.wakeAll();
+    enqueue(prefix());
 }
 
 QString QtPrintDevice::wordToString(URAL::Word_t word)
 {
 	QString         buf;
 
-	if (_mode == URAL::OCT) {
+	if (_panelOctal || ui.printModeSwitch->isChecked()) {
 		buf.append(QString::number(word.triplets.t12));
 		buf.append(QString::number(word.triplets.t11));
 		buf.append(QString::number(word.triplets.t10));
@@ -210,7 +141,7 @@ QString QtPrintDevice::commandToString(URAL::HalfWord_t command)
 	buf.append(QString::number((command.command.opCode >> 3) & 7));
 	buf.append(QString::number(command.command.opCode & 7));
 	buf.append(' ');
-	buf.append(QString::number(command.triplets.t4 & 3));
+	buf.append(QString::number(command.triplets.t4));
 	buf.append(QString::number(command.triplets.t3));
 	buf.append(QString::number(command.triplets.t2));
 	buf.append(QString::number(command.triplets.t1));

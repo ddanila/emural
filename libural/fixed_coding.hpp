@@ -20,6 +20,8 @@
 #define	FIXED_CODING_HPP
 
 #include <bitset>
+#include <cstdint>
+#include <type_traits>
 #include <ostream>
 #include <cmath>
 #include <stdexcept>

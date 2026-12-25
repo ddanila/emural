@@ -275,92 +275,92 @@ void PultWIdget::on_adderSetButton_clicked()
     emit regsUpdated();
 }
 
-void PultWIdget::on_addr1group_buttonClicked(int id)
+void PultWIdget::on_addr1group_idClicked(int id)
 {
 	_commandWord.triplets.t1 = id;
 }
 
-void PultWIdget::on_addr2group_buttonClicked(int id)
+void PultWIdget::on_addr2group_idClicked(int id)
 {
 	_commandWord.triplets.t2 = id;
 }
 
-void PultWIdget::on_addr3group_buttonClicked(int id)
+void PultWIdget::on_addr3group_idClicked(int id)
 {
 	_commandWord.triplets.t3 = id;
 }
 
-void PultWIdget::on_addr4group_buttonClicked(int id)
+void PultWIdget::on_addr4group_idClicked(int id)
 {
 	_commandWord.triplets.t4 = id;
 }
 
-void PultWIdget::on_addr5group_buttonClicked(int id)
+void PultWIdget::on_addr5group_idClicked(int id)
 {
 	_commandWord.triplets.t5 = id;
 }
 
-void PultWIdget::on_addr6group_buttonClicked(int id)
+void PultWIdget::on_addr6group_idClicked(int id)
 {
 	_commandWord.triplets.t6 = id;
 }
 
-void PultWIdget::on_reg1group_buttonClicked(int id)
+void PultWIdget::on_reg1group_idClicked(int id)
 {
     _adderWord.triplets.t1 = id;
 }
 
-void PultWIdget::on_reg2group_buttonClicked(int id)
+void PultWIdget::on_reg2group_idClicked(int id)
 {
     _adderWord.triplets.t2 = id;
 }
 
-void PultWIdget::on_reg3group_buttonClicked(int id)
+void PultWIdget::on_reg3group_idClicked(int id)
 {
     _adderWord.triplets.t3 = id;
 }
 
-void PultWIdget::on_reg4group_buttonClicked(int id)
+void PultWIdget::on_reg4group_idClicked(int id)
 {
     _adderWord.triplets.t4 = id;
 }
 
-void PultWIdget::on_reg5group_buttonClicked(int id)
+void PultWIdget::on_reg5group_idClicked(int id)
 {
     _adderWord.triplets.t5 = id;
 }
 
-void PultWIdget::on_reg6group_buttonClicked(int id)
+void PultWIdget::on_reg6group_idClicked(int id)
 {
     _adderWord.triplets.t6 = id;
 }
 
-void PultWIdget::on_reg7group_buttonClicked(int id)
+void PultWIdget::on_reg7group_idClicked(int id)
 {
     _adderWord.triplets.t7 = id;
 }
 
-void PultWIdget::on_reg8group_buttonClicked(int id)
+void PultWIdget::on_reg8group_idClicked(int id)
 {
     _adderWord.triplets.t8 = id;
 }
 
-void PultWIdget::on_reg9group_buttonClicked(int id)
+void PultWIdget::on_reg9group_idClicked(int id)
 {
     _adderWord.triplets.t9 = id;
 }
 
-void PultWIdget::on_reg10group_buttonClicked(int id)
+void PultWIdget::on_reg10group_idClicked(int id)
 {
     _adderWord.triplets.t10 = id;
 }
 
-void PultWIdget::on_reg11group_buttonClicked(int id)
+void PultWIdget::on_reg11group_idClicked(int id)
 {
     _adderWord.triplets.t11 = id;
 }
 
-void PultWIdget::on_reg12group_buttonClicked(int id)
+void PultWIdget::on_reg12group_idClicked(int id)
 {
     _adderWord.triplets.t12 = id;
 }

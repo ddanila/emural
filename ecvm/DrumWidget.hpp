@@ -44,7 +44,7 @@ private slots:
 	
 	void on_drumScroll_valueChanged(int);
 	
-	void on_formatGroup_buttonClicked(int);
+	void on_formatGroup_idClicked(int);
 	
 	void on_drumView_cellChanged(int, int);
 	

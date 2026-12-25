@@ -131,7 +131,7 @@ void TankClockWidget::paintEvent(QPaintEvent*)
 	painter.setRenderHint(QPainter::Antialiasing);
 
 	// маленький циферблат
-	painter.resetMatrix();
+	painter.resetTransform();
 	painter.translate(width() / 2,
 			  (height() + side*0.45) / 2);
 	painter.scale(side / 200.0, side / 200.0);
@@ -155,7 +155,7 @@ void TankClockWidget::paintEvent(QPaintEvent*)
 	painter.drawEllipse(-3,-3,6,6);
 
 	// большой циферблат
-	painter.resetMatrix();
+	painter.resetTransform();
 	painter.translate(width() / 2, height() / 2);
 	painter.scale(side / 200.0, side / 200.0);
 
@@ -256,7 +256,7 @@ void TankClockWidget::resizeEvent(QResizeEvent *event)
 
 	painter.setPen(slender);
 	painter.setBrush(backgroundColor);
-	painter.resetMatrix();
+	painter.resetTransform();
 
 	// Draw semicircle with texts on every 30".
 	painter.setFont(largeFont);

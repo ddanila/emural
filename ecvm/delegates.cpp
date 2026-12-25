@@ -28,17 +28,17 @@ NumberDelegate::NumberDelegate(int bitCount, URAL::Format format, QObject *paren
 	switch (_format) {
 	case URAL::BIN :
 		_mask.fill('B', _bitCount);
-		_validator = new QRegExpValidator(QRegExp(QString("[01]{%1}").arg(
+		_validator = new QRegularExpressionValidator(QRegularExpression(QString("[01]{%1}").arg(
 								  _bitCount)), this);
 		break;
 	case URAL::OCT :
 		_mask.fill('9', _bitCount / 3);
-		_validator = new QRegExpValidator(QRegExp(QString("[0-7]{%1}").arg(
+		_validator = new QRegularExpressionValidator(QRegularExpression(QString("[0-7]{%1}").arg(
 								  _bitCount / 3)), this);
 		break;
 	case URAL::DEC :
 		_mask.fill('9', _bitCount / 4);
-		_validator = new QRegExpValidator(QRegExp(QString("[0-9]{%1}").arg(
+		_validator = new QRegularExpressionValidator(QRegularExpression(QString("[0-9]{%1}").arg(
 								  _bitCount / 4)), this);
 		break;
 	}

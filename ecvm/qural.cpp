@@ -17,56 +17,42 @@
  */
 
 #include "qural.hpp"
-#include <QThread>
-#include <QDebug>
 
-URALWrapper::URALWrapper(URAL::CPU &ural) :
-	_ural(ural),
-	_timer(*(new QTimer(NULL)))
+// All panel actions run on the GUI thread between bounded machine tacts.
+URALWrapper::URALWrapper(URAL::CPU &cpu, QtPrintDevice &printer) :
+    _ural(cpu), _printer(printer)
 {
-	_timer.start(10);
-}
-
-URALWrapper::~URALWrapper()
-{
-	_timer.stop();
-	delete &_timer;
+    _timer.setTimerType(Qt::PreciseTimer);
+    connect(&_timer, &QTimer::timeout, this, &URALWrapper::timerSignaled);
 }
 
 void URALWrapper::singleStep()
 {
-	qDebug() << "Single step" << QThread::currentThreadId();
-	_ural.singleStep();
-	qDebug() << "end";
-	emit tactFinished();
-	emit stopped();
+    _timer.stop();
+    _ural.singleStep();
+    emit tactFinished();
+    emit stopped();
 }
 
 void URALWrapper::start()
 {
-	_ural.start();
-	QObject::connect(&_timer, SIGNAL(timeout()), this,
-	    SLOT(timerSignaled()));
+    _ural.start();
+    _timer.start(10);
 }
 
 void URALWrapper::stop()
 {
-	QObject::disconnect(&_timer, SIGNAL(timeout()), this,
-	    SLOT(timerSignaled()));
-	_ural.stop();
-	emit stopped();
+    _timer.stop();
+    _ural.stop();
+    emit stopped();
 }
 
 void URALWrapper::timerSignaled()
 {
-	QObject::disconnect(&_timer, SIGNAL(timeout()), this,
-	    SLOT(timerSignaled()));
-	if (!_ural.tact()) {
-		emit tactFinished();
-		emit stopped();
-	} else {
-		emit tactFinished();
-		QObject::connect(&_timer, SIGNAL(timeout()), this,
-		    SLOT(timerSignaled()));
-	}
+    if (_printer.busy()) return;
+    if (!_ural.tact()) {
+        _timer.stop();
+        emit stopped();
+    }
+    emit tactFinished();
 }

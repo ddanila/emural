@@ -22,70 +22,7 @@
 #include "ural_cpu.hpp"
 #include <QObject>
 #include <QTimer>
-#include <QDebug>
-
-#ifndef QT_NO_DEBUG_OUTPUT
-#define LOG_DEBUG
-#else
-#define LOG_DEBUG
-#endif
-
-class Logger
-{
-public:
-	enum Verbosity_t
-	{
-		/**
-		 * Не выводить информацию
-		 */
-		NONE = 0,
-		/**
-		 * Минимальный уровень вывода
-		 */
-		MINIMAL = 1,
-		/**
-		 * Средний уровень вывода
-		 */
-		MEDIUM = 2,
-		/**
-		 * Значительный уровень вывода
-		 */
-		MORE = 3,
-		/**
-		 * Максимальный уровень вывода
-		 */
-		VERBOSE = 4,
-
-		VERBOSITY_SIZE
-	};
-private:
-
-	class Log
-	{
-	public:
-		template <typename... Args>
-		void log(Verbosity_t verbosity, const Args&... args);
-	};
-
-	Q_DISABLE_COPY(Logger)
-};
-
-template <typename... Args>
-void Logger::Log::log(Verbosity_t verbosity, const Args&... args)
-{
-	//if ((m_verbosityLevel >= verbosity)) {
-	//	assert(Logger::m_lock != NULL);
-	//	posix::threads::CriticalSection
-	//	    cs(*Logger::m_lock);
-	//	posix::time::Timespec currentTime =
-	//	    Logger::m_clock.getTime();
-
-	//	_stream << (currentTime -= Logger::_startTime)
-	//	    << ":[" << _target << "](" << verbosity
-	//	    << ")\t";
-	//	__log(args...);
-	//}
-}
+#include "printdevice.hpp"
 
 class URALWrapper : public QObject
 {
@@ -93,8 +30,7 @@ class URALWrapper : public QObject
 
 public:
 
-	URALWrapper(URAL::CPU&);
-	~URALWrapper();
+	URALWrapper(URAL::CPU&, QtPrintDevice&);
 
 signals:
 
@@ -118,7 +54,8 @@ private:
 
 	URAL::CPU   &_ural;
 
-	QTimer		&_timer;
+	QtPrintDevice &_printer;
+    QTimer _timer;
 };
 
 #endif // QURAL_HPP

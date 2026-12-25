@@ -23,10 +23,8 @@
 
 #include <QWidget>
 #include <QMetaType>
-#include <QThread>
-#include <QMutex>
-#include <QWaitCondition>
-#include <QTime>
+#include <QTimer>
+#include <QQueue>
 
 Q_DECLARE_METATYPE(URAL::Word_t);
 Q_DECLARE_METATYPE(URAL::HalfWord_t);
@@ -47,7 +45,7 @@ public:
 	QtPrintDevice(QWidget *parent = 0);
 	~QtPrintDevice();
 
-	void start();
+	bool busy() const { return !_pending.empty(); }
 	void printWord(URAL::Word_t) override;
 	void printCommand(quint16, URAL::HalfWord_t) override;
 	void printResult(URAL::Word_t) override;
@@ -59,7 +57,7 @@ public slots:
 
 private slots:
 
-	void printBuffer(QString);
+	void printBuffer();
 	void on_addCommentButton_clicked();
 	void on_groupModeSwitch_toggled(bool);
 	void on_counterResetButton_clicked();
@@ -69,40 +67,14 @@ private:
 	QString wordToString(URAL::Word_t);
 	QString commandToString(URAL::HalfWord_t);
 
-	class Worker;
-	friend class Worker;
-
-	QMutex		 _cpuLock;
-	QWaitCondition	 _uralCondition, _cpuCondition;
-	Ui::PrintDevice	&ui;
-	URAL::Format	 _mode;
-	quint16		 _counter;
-	Worker		&_worker;
-	QTime		 _startTime;
-	QString		 _buffer;
-	bool		 _groupCount;
+    Ui::PrintDevice &ui;
+    bool _panelOctal = false;
+    quint16 _counter = 0;
+    bool _groupCount = false;
+    QQueue<QString> _pending;
+    QTimer _timer;
+    QString prefix();
+    void enqueue(QString);
 };
 
-class QtPrintDevice::Worker : public QThread
-{
-	Q_OBJECT
-
-signals:
-
-	void print(QString);
-
-public:
-
-	Worker(QtPrintDevice&);
-
-protected:
-
-	void run() override;
-
-private:
-
-	QtPrintDevice   &_owner;
-
-};
-
-#endif // PRINTDEVICE_HPP
+#endif

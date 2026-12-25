@@ -192,7 +192,7 @@ void DigitButton::paintEvent(QPaintEvent*)
 	_painter.setRenderHint(QPainter::Antialiasing);
 	
 	QFontMetrics met(this->font());
-	double horizontalMargin = (this->width()-met.width(this->text()))/2.0;
+	double horizontalMargin = (this->width()-met.horizontalAdvance(this->text()))/2.0;
 	double verticalMargin = (this->height()-met.height())/2.0;
 
 	_painter.setBrush(this->palette().button());

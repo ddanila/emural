@@ -5,7 +5,7 @@
 #-------------------------------------------------
 
 QT       += core gui widgets
-QMAKE_CXXFLAGS += -std=c++11
+CONFIG += c++17
 
 TARGET = ural
 TEMPLATE = lib

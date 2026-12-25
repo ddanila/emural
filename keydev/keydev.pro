@@ -5,7 +5,7 @@
 #-------------------------------------------------
 
 QT       += core gui
-QMAKE_CXXFLAGS += -std=c++11
+CONFIG += c++17
 
 greaterThan(QT_MAJOR_VERSION, 4): QT += widgets
 
@@ -26,8 +26,9 @@ FORMS    += mainwindow.ui \
     outputpuncher.ui
 
 unix {
+QMAKE_RPATHDIR += $$OUT_PWD/../libural
 LIBS += \
-    -Wl,-rpath=../libural -L../libural/ -lural
+    -L$$OUT_PWD/../libural -lural
 }
 
 win32 {
