@@ -22,7 +22,7 @@ See <a href="../reference/isa.md">evidence and discrepancies</a>.</p>
 <label>Find <input type="search" id="query"></label>
 <table><thead><tr><th>Op</th><th>Russian</th><th>Alias</th><th>Operand</th><th>Tacts</th><th>Operation</th><th>Writes</th><th>ω</th><th>φ</th><th>Sources</th><th>Status</th><th>Test</th></tr></thead>
 <tbody>
-<tr><td>00</td><td>Ноп</td><td>NOP</td><td>-</td><td>1</td><td>Idle for one tact</td><td>-</td><td>keep</td><td>no</td><td>K33</td><td>implemented</td><td>op-00</td></tr>
+<tr><td>00</td><td>Ноп</td><td>NOP</td><td>-</td><td>1</td><td>Idle for one tact</td><td>-</td><td>keep</td><td>no</td><td>K33</td><td>idle</td><td>op-00</td></tr>
 <tr><td>01</td><td>Сл1</td><td>ADD</td><td>cell</td><td>1</td><td>Add memory to S</td><td>SR</td><td>sign</td><td>possible</td><td>K24</td><td>implemented</td><td>op-01</td></tr>
 <tr><td>02</td><td>Сл2</td><td>LOAD</td><td>cell</td><td>1</td><td>Replace S with memory</td><td>SR</td><td>sign</td><td>no</td><td>K24</td><td>implemented</td><td>op-02</td></tr>
 <tr><td>03</td><td>Вч1</td><td>SUB</td><td>cell</td><td>1</td><td>Subtract memory from S</td><td>SR</td><td>sign</td><td>possible</td><td>K24</td><td>implemented</td><td>op-03</td></tr>
@@ -42,17 +42,17 @@ See <a href="../reference/isa.md">evidence and discrepancies</a>.</p>
 <tr><td>21</td><td>Е1</td><td>JNZ</td><td>address</td><td>1</td><td>Branch when ω is set</td><td>PC</td><td>keep</td><td>no</td><td>K29</td><td>implemented</td><td>op-21</td></tr>
 <tr><td>22</td><td>Е2</td><td>JMP</td><td>address</td><td>1</td><td>Branch unconditionally</td><td>PC</td><td>keep</td><td>no</td><td>K29</td><td>implemented</td><td>op-22</td></tr>
 <tr><td>23</td><td>Е3</td><td>KEY</td><td>key</td><td>1</td><td>Skip successor if selected key is on</td><td>PC</td><td>keep</td><td>no</td><td>M120, K30</td><td>implemented</td><td>op-23</td></tr>
-<tr><td>24</td><td>Е4</td><td>LOOP</td><td>address</td><td>1</td><td>Branch and decrement when count is nonzero</td><td>PC,F</td><td>keep</td><td>no</td><td>M120, K30</td><td>planned</td><td>op-24</td></tr>
-<tr><td>25</td><td>Нц</td><td>BEGIN</td><td>count</td><td>1</td><td>Initialize loop count and stride</td><td>F</td><td>keep</td><td>no</td><td>M130, K31</td><td>planned</td><td>op-25</td></tr>
+<tr><td>24</td><td>Е4</td><td>LOOP</td><td>address</td><td>1</td><td>Branch and decrement when count is nonzero</td><td>PC,F</td><td>keep</td><td>no</td><td>M120, K30</td><td>implemented</td><td>op-24</td></tr>
+<tr><td>25</td><td>Нц</td><td>BEGIN</td><td>count</td><td>1</td><td>Initialize loop count and stride</td><td>F</td><td>keep</td><td>no</td><td>M130, K31</td><td>implemented</td><td>op-25</td></tr>
 <tr><td>26</td><td>См</td><td>SUM</td><td>cell</td><td>1</td><td>Checksum addition without overflow event</td><td>SR</td><td>sign</td><td>no</td><td>T70, K31</td><td>planned</td><td>op-26</td></tr>
-<tr><td>27</td><td>Ноп27</td><td>NOP27</td><td>-</td><td>1</td><td>Idle for one tact</td><td>-</td><td>keep</td><td>no</td><td>K33</td><td>planned</td><td>op-27</td></tr>
-<tr><td>30</td><td>Из</td><td>MOD</td><td>half</td><td>1</td><td>Add signed half to following command</td><td>IR</td><td>keep</td><td>no</td><td>M129, K32</td><td>planned</td><td>op-30</td></tr>
+<tr><td>27</td><td>Ноп27</td><td>NOP27</td><td>-</td><td>1</td><td>Idle for one tact</td><td>-</td><td>keep</td><td>no</td><td>K33</td><td>idle</td><td>op-27</td></tr>
+<tr><td>30</td><td>Из</td><td>MOD</td><td>half</td><td>1</td><td>Add signed half to following command</td><td>IR</td><td>keep</td><td>no</td><td>M129, K32</td><td>implemented</td><td>op-30</td></tr>
 <tr><td>31</td><td>Гр</td><td>GROUP</td><td>start</td><td>variable</td><td>Transfer a punched zone via two continuation words</td><td>M</td><td>keep</td><td>no</td><td>M139, K32, K34</td><td>punched only</td><td>op-31</td></tr>
 <tr><td>32</td><td>Пч</td><td>PRINT</td><td>-</td><td>1</td><td>Print S</td><td>printer</td><td>keep</td><td>no</td><td>K34</td><td>implemented</td><td>op-32</td></tr>
-<tr><td>33</td><td>Ноп33</td><td>NOP33</td><td>-</td><td>1</td><td>Idle for one tact</td><td>-</td><td>keep</td><td>no</td><td>K33</td><td>planned</td><td>op-33</td></tr>
+<tr><td>33</td><td>Ноп33</td><td>NOP33</td><td>-</td><td>1</td><td>Idle for one tact</td><td>-</td><td>keep</td><td>no</td><td>K33</td><td>idle</td><td>op-33</td></tr>
 <tr><td>34</td><td>Ин</td><td>FEED</td><td>-</td><td>1</td><td>Advance printer line</td><td>printer</td><td>keep</td><td>no</td><td>K33</td><td>implemented</td><td>op-34</td></tr>
-<tr><td>35</td><td>Ноп35</td><td>NOP35</td><td>-</td><td>1</td><td>Idle for one tact</td><td>-</td><td>keep</td><td>no</td><td>K33</td><td>planned</td><td>op-35</td></tr>
-<tr><td>36</td><td>Ноп36</td><td>NOP36</td><td>-</td><td>1</td><td>Idle for one tact</td><td>-</td><td>keep</td><td>no</td><td>K33</td><td>planned</td><td>op-36</td></tr>
+<tr><td>35</td><td>Ноп35</td><td>NOP35</td><td>-</td><td>1</td><td>Idle for one tact</td><td>-</td><td>keep</td><td>no</td><td>K33</td><td>idle</td><td>op-35</td></tr>
+<tr><td>36</td><td>Ноп36</td><td>NOP36</td><td>-</td><td>1</td><td>Idle for one tact</td><td>-</td><td>keep</td><td>no</td><td>K33</td><td>idle</td><td>op-36</td></tr>
 <tr><td>37</td><td>Ос</td><td>HALT</td><td>cell</td><td>1</td><td>Load memory into S and R then stop</td><td>SR,stop</td><td>sign</td><td>no</td><td>K33</td><td>implemented</td><td>op-37</td></tr>
 </tbody></table>
 <script>document.querySelector('input').oninput=function(){

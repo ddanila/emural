@@ -308,7 +308,7 @@ void PultWIdget::on_adderResetButton_clicked()
 
 void PultWIdget::on_commandSetButton_clicked()
 {
-	_ural._RGK = this->_commandWord;
+	_ural.setCommand(_commandWord.data);
     emit regsUpdated();
 }
 

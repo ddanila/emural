@@ -62,7 +62,7 @@ struct Rig : URAL::IPrintDevice, URAL::PunchTape {
     }
     void at(unsigned a, unsigned v) {
         c.setRegSCHK(a);
-        c._RGK.data = v;
+        c.setCommand(v);
         c.start();
     }
     bool stopped() { return (c.statusRegister() & 0400) != 0; }
@@ -384,6 +384,46 @@ int main() {
     phase.run(2);
     // 2^17 = 18724 * 7 + 4. Last digit 0 leaves 4 - 7 = -3 unrestored.
     check("T147 17 fraction bits","3 377777777774 0 0",phase.result());
+    Rig loop;
+    loop.put(1,0426430);
+    loop.at(0,0252364);
+    loop.c.tact();
+    check("M131 index", "426430 424044 426430",
+          octals(loop.c.snapshot().original,loop.c._RGK.data,loop.c.drum[0].halfWords.least));
+    loop.put(1,0420001);
+    loop.at(0,0250011);
+    loop.c.tact();
+    check("M134 opcode borrow","417770",octals(loop.c._RGK.data));
+    loop.put(1,0240001);
+    loop.at(0,0254001);
+    loop.run(4097);
+    check("M134 unreachable zero", "1 3776",octals(loop.c.regSCHK(),loop.c.snapshot().counter));
+    loop.c.reset();
+    loop.put(010,0502360);
+    loop.put(1,0544130);
+    loop.at(0,0300010);
+    loop.c.tact();
+    check("M129 modify","441550",octals(loop.c._RGK.data));
+    loop.put(1,0607777);
+    loop.put(2,0160010);
+    loop.put(3,0250000);
+    loop.put(4,0300010);
+    loop.put(5,0257777);
+    loop.at(0,0255642);
+    loop.c.tact();
+    check("M136 save","606135",octals(loop.c._RGK.data));
+    loop.run(4);
+    check("M137 restore instruction","255642",octals(loop.c._RGK.data));
+    loop.c.tact();
+    check("M137 counter","2135",octals(loop.c.snapshot().counter));
+    loop.c.reset();
+    check("reset counter","0",octals(loop.c.snapshot().counter));
+    loop.put(010,1);
+    loop.put(1,0300007);
+    loop.put(2,0200000);
+    loop.at(0,0300010);
+    loop.run(2);
+    check("M120 chained modifiers","200001",octals(loop.c._RGK.data));
     cerr << passed << " passed, " << failures << " unexpected\n";
     return failures != 0;
 }

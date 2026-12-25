@@ -12,7 +12,7 @@
       "K33"
     ],
     "description": "Idle for one tact",
-    "status": "implemented",
+    "status": "idle",
     "test": "op-00"
   },
   {
@@ -341,7 +341,7 @@
       "K30"
     ],
     "description": "Branch and decrement when count is nonzero",
-    "status": "planned",
+    "status": "implemented",
     "test": "op-24"
   },
   {
@@ -358,7 +358,7 @@
       "K31"
     ],
     "description": "Initialize loop count and stride",
-    "status": "planned",
+    "status": "implemented",
     "test": "op-25"
   },
   {
@@ -391,7 +391,7 @@
       "K33"
     ],
     "description": "Idle for one tact",
-    "status": "planned",
+    "status": "idle",
     "test": "op-27"
   },
   {
@@ -408,7 +408,7 @@
       "K32"
     ],
     "description": "Add signed half to following command",
-    "status": "planned",
+    "status": "implemented",
     "test": "op-30"
   },
   {
@@ -458,7 +458,7 @@
       "K33"
     ],
     "description": "Idle for one tact",
-    "status": "planned",
+    "status": "idle",
     "test": "op-33"
   },
   {
@@ -490,7 +490,7 @@
       "K33"
     ],
     "description": "Idle for one tact",
-    "status": "planned",
+    "status": "idle",
     "test": "op-35"
   },
   {
@@ -506,7 +506,7 @@
       "K33"
     ],
     "description": "Idle for one tact",
-    "status": "planned",
+    "status": "idle",
     "test": "op-36"
   },
   {

@@ -36,6 +36,7 @@ public:
         Phase phase;
         Stop reason;
         TapeError tapeError;
+        unsigned original, counter;
     };
 
     CPU(IPrintDevice&, IExtMemoryDevice&);
@@ -48,7 +49,9 @@ public:
     bool tact();
     void singleStep();
     void clearDrum();
-    void skip() { if (phase == Phase::Ready) _RGK.data = 0; }
+    void skip() { if (phase == Phase::Ready) setCommand(0); }
+    void setCommand(unsigned bits) { original = _RGK.data = bits & 0777777; }
+    void position(unsigned address) { fetch(address); }
     void enter(Word_t word) { _RGAU = word; S.value = word.dPrec; }
     void printAdder();
     void printCommand();
@@ -86,8 +89,9 @@ private:
     PrintMode printMode = PRINT_NONE;
     unsigned pc = 0, decoder = 0, control = 0, switches = 0, breakpoint = 0;
     bool negative = false, overflow = false, blockPhi = false, stopPhi = false;
-    bool repeat = false, hold = false, protect = false, tapeStop = false;
+    bool loopActive = false, repeat = false, hold = false, protect = false, tapeStop = false;
     bool boot = false, full = false, printing = false;
+    unsigned original = 0, counter = 0;
     unsigned cursor = 0, last = 0, zone = 0;
     uint64_t ticks = 0;
     struct Division {
@@ -97,8 +101,8 @@ private:
     } division;
 
     void advance();
-    void fetch(unsigned address);
-    void finish(unsigned next, bool excess = false);
+    void fetch(unsigned address, int modifier = 0);
+    void finish(unsigned next, bool excess = false, int modifier = 0);
     void transfer();
     void divide();
     void multiply(Word_t operand);

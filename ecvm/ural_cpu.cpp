@@ -48,9 +48,9 @@ URAL::CPU::CPU(IPrintDevice &p, IExtMemoryDevice &t) : printer(p), reader(t)
 
 void URAL::CPU::reset()
 {
-    pc = decoder = cursor = last = zone = 0;
+    original = counter = pc = decoder = cursor = last = zone = 0;
     _RGK.data = _RGAU.data = S.data = 0;
-    overflow = negative = boot = printing = full = false;
+    loopActive = overflow = negative = boot = printing = full = false;
     phase = Phase::Ready;
     reason = Stop::Manual;
     error = TapeError::None;
@@ -75,7 +75,7 @@ URAL::CPU::Snapshot URAL::CPU::snapshot() const
 {
     return {ticks, S.value.magnitude() | (S.value.sign() << 35), _RGAU.data,
             controlRegister().data, pc, unsigned(_RGK.data), decoder, statusRegister(),
-            unsigned(blockPhi | (protect << 1) | (hold << 2)), zone, phase, reason, error};
+            unsigned(blockPhi | (protect << 1) | (hold << 2)), zone, phase, reason, error, original, counter};
 }
 
 void URAL::CPU::event(const char *name, uint64_t a, uint64_t b)
@@ -98,10 +98,22 @@ void URAL::CPU::printCommand()
     printer.printCommand(pc, _RGK);
 }
 
-void URAL::CPU::fetch(unsigned address)
+void URAL::CPU::fetch(unsigned address, int modifier)
 {
     pc = address & 03777;
-    _RGK = drum[pc / 2][1 + pc % 2];
+    setCommand(drum[pc / 2][1 + pc % 2].data);
+    if (phase >= Phase::Select || printMode == PRINT_MODE1) return;
+
+    // M129–134. Add to the whole command, with end-around carry.
+    // The high bit of a command is data here, not a numeric sign.
+    auto add = [this](int value) {
+        const unsigned raw = value < 0 ? 0777777 + value : value;
+        const unsigned sum = _RGK.data + raw;
+        _RGK.data = (sum & 0777777) + (sum >> 18);
+    };
+    if (modifier) add(modifier);
+    if (_RGK.command.indexFlag && _RGK.command.opCode != 031 && loopActive)
+        add(-int(~counter & 03777));
 }
 
 URAL::Word_t URAL::CPU::operand() const
@@ -122,7 +134,7 @@ void URAL::CPU::store(unsigned address, Word_t w, bool whole)
     event("write", address, dst.data);
 }
 
-void URAL::CPU::finish(unsigned next, bool excess)
+void URAL::CPU::finish(unsigned next, bool excess, int modifier)
 {
     if (printing) {
         Word_t word;
@@ -139,7 +151,7 @@ void URAL::CPU::finish(unsigned next, bool excess)
             if (stopPhi) reason = Stop::Overflow;
         }
     }
-    if (!hold) fetch(repeat ? pc : next);
+    if (!hold) fetch(repeat ? pc : next, modifier);
     else if (!repeat) setRegSCHK(next);
     if (reason == Stop::None && breakpoint == (04000 | pc)) reason = Stop::Address;
 }
@@ -211,7 +223,7 @@ void URAL::CPU::initialStart()
 {
     reset();
     boot = true;
-    _RGK.data = 0310002;
+    setCommand(0310002);
     start();
 }
 
@@ -225,7 +237,7 @@ void URAL::CPU::transfer()
             return;
         }
         zone = _RGK.command.address;
-        if (boot) _RGK.data = zone; // M106 displays just the number while searching.
+        if (boot) setCommand(zone); // M106 displays just the number while searching.
         phase = Phase::Search;
         return;
     }
@@ -233,7 +245,7 @@ void URAL::CPU::transfer()
         error = tapeStop ? TapeError::Interlock : reader.searchZone(zone);
         event("seek", zone, unsigned(error));
         if (error == TapeError::None) {
-            if (boot) _RGK.data = 010;
+            if (boot) setCommand(010);
             else fetch(pc);
             last = _RGK.command.address;
             if (_RGK.command.opCode) error = TapeError::Malformed;
@@ -256,7 +268,7 @@ void URAL::CPU::transfer()
             store(cursor, word, full);
             if (cursor == last) {
                 if (boot) {
-                    _RGK.data = 0220002;
+                    setCommand(0220002);
                     phase = Phase::Ready;
                 } else finish(pc + 1);
             } else cursor = (cursor + (full ? 2 : 1)) & 03777;
@@ -285,7 +297,7 @@ void URAL::CPU::advance()
     unsigned next = pc + 1;
     bool arithmetic = false;
     switch (decoder) {
-    case 00: break;
+    case 00: case 027: case 033: case 035: case 036: break; // K33
     case 01: case 02: case 03: case 04:
         _RGAU = operand();
         if (decoder == 01) S.value += _RGAU.dPrec;
@@ -325,13 +337,34 @@ void URAL::CPU::advance()
     case 021: if (negative) next = a; break;
     case 022: boot = false; next = a; break;
     case 023: if (switches & (1 << _RGK.triplets.t1)) ++next; break;
+    case 024: {
+        // Bit 12 of the complemented counter encodes the stride.
+        const unsigned remaining = ~counter & 03777;
+        if (loopActive && remaining) {
+            const unsigned stride = counter & 04000 ? 1 : 2;
+            counter = (counter & 04000) | ((counter + stride) & 03777);
+            next = a;
+        }
+        break;
+    }
+    case 025:
+        loopActive = true;
+        counter = ~_RGK.data & 07777;
+        break;
+    case 030: {
+        const auto half = drum[a / 2][1 + a % 2];
+        const int magnitude = half.data & 0377777;
+        finish(next, false, half.value.sign ? -magnitude : magnitude);
+        return;
+    }
     case 031:
         cursor = a;
         full = _RGK.command.addrLength;
         if (boot) {
             pc = 1;
-            _RGK.data = 010002;
+            setCommand(010002);
         } else {
+            phase = Phase::Select;
             fetch(next);
             setRegSCHK(next + 1);
         }
@@ -349,7 +382,9 @@ void URAL::CPU::advance()
         printer.lineFeed();
         break;
     case 037:
-        S.value = operand().dPrec;
+        _RGAU = operand();
+        S.value = _RGAU.dPrec;
+        negative = S.value.sign() >> 1;
         reason = Stop::Halt;
         break;
     default:
@@ -364,6 +399,7 @@ bool URAL::CPU::tact()
 {
     if (reason != Stop::None) return false;
     ++ticks;
+    event("selected", original, counter);
     event("execute", pc, _RGK.data);
     advance();
     if (trace) {
@@ -371,7 +407,7 @@ bool URAL::CPU::tact()
         *trace << std::dec << ticks << " state " << std::oct << s.pc << ' '
                << s.command << ' ' << s.decoder << ' ' << s.accumulator << ' '
                << s.reg << ' ' << s.status << ' ' << int(phase) << ' '
-               << int(reason) << std::dec << '\n';
+               << int(reason) << ' ' << original << ' ' << counter << std::dec << '\n';
     }
     return reason == Stop::None;
 }
