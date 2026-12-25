@@ -10,7 +10,7 @@ tan,fixed,278-279,0172,40,tan(X),abs(X) < pi/4 intended (printed inequalities un
 log32,fixed,280-282,0171,54,ln(X)/32,2^-35 <= X < 1,0000,S,3710-3717,-,PFK,34,absolute <= 2^-33,tested-discrepancies
 exp4,fixed,282-284,0170,36,exp(X)/4,abs(X) < 1,0000,S,3710-3731,-,PFK,35,order 1e-8,indexed
 atan,fixed,284-286,0167,42,atan(X),abs(X) < 1,0000,S,3710-3731,-,PFK,38,approximation <= 1e-10,indexed
-asin2,fixed,286-289,0166,122,asin(X)/2,abs(X) < 1,0000,S,3710-3731,-,PFK,49 or 109,approximation order 1e-10,relocated-M256
+asin2,fixed,286-289,0166,122,asin(X)/2,abs(X) < 1,0000,S,3710-3731,-,PFK,49 or 109,approximation order 1e-10,relocated
 from-decimal-fp,floating,289-295,0076,134,decimal to binary,0.1 <= abs(s) < 1 and r <= 30,0000,p/q,3710-3731,-,PFK,284 at r=20 or 194 at r=3,-,indexed
 to-decimal-fp,floating,296-302,0077,134,binary to decimal,stop if r > 30,0000,3775 and S,3710-3731,to-decimal,PFK,300 at r=20 or 155 at r=3,-,indexed
 sqrt-fp,floating,302-304,0075,44,sqrt(X),X >= 0,0000,p/q,3710-3731,-,PFK,about 60,iteration 2^-35,indexed

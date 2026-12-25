@@ -4,8 +4,8 @@ AND @mask
 OR @one
 SIGN @minus
 PRINT
-REG @value
 CONST 4107
+REG @value
 SHIFT
 PRINT
 LOAD @one

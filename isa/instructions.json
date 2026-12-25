@@ -25,7 +25,8 @@
     "phi": true,
     "tacts": 1,
     "sources": [
-      "K24"
+      "K24",
+      "T127"
     ],
     "description": "Add memory to S",
     "status": "implemented",
@@ -57,7 +58,9 @@
     "phi": true,
     "tacts": 1,
     "sources": [
-      "K24"
+      "K24",
+      "T127",
+      "T129"
     ],
     "description": "Subtract memory from S",
     "status": "implemented",
@@ -73,7 +76,8 @@
     "phi": false,
     "tacts": 1,
     "sources": [
-      "K25"
+      "K25",
+      "T133"
     ],
     "description": "Subtract magnitudes",
     "status": "implemented",
@@ -138,7 +142,9 @@
     "tacts": 1,
     "sources": [
       "T52",
-      "K26"
+      "K26",
+      "T151",
+      "T154"
     ],
     "description": "Replace S sign with memory sign",
     "status": "implemented",
@@ -150,13 +156,17 @@
     "en": "SHIFT",
     "operand": "-",
     "effects": "SR",
-    "omega": "+zero",
+    "omega": "±zero",
     "phi": false,
     "tacts": 1,
     "sources": [
       "T54",
       "M125",
-      "K26"
+      "K26",
+      "T95",
+      "T98",
+      "T158",
+      "T208"
     ],
     "description": "Shift R including sign by S bits 19–24 into S",
     "status": "implemented",
@@ -173,7 +183,9 @@
     "tacts": 1,
     "sources": [
       "T55",
-      "K27"
+      "K27",
+      "T162",
+      "T163"
     ],
     "description": "Intersect direct-code bits",
     "status": "implemented",
@@ -190,7 +202,8 @@
     "tacts": 1,
     "sources": [
       "T60",
-      "K27"
+      "K27",
+      "T163"
     ],
     "description": "Combine direct-code bits by inclusive OR",
     "status": "implemented",
@@ -207,7 +220,8 @@
     "tacts": 1,
     "sources": [
       "T60",
-      "K27"
+      "K27",
+      "T163"
     ],
     "description": "Compare direct-code bits including sign",
     "status": "implemented",
@@ -267,12 +281,13 @@
     "ru": "Пск",
     "en": "CONST",
     "operand": "constant",
-    "effects": "S",
+    "effects": "SR",
     "omega": "sign",
     "phi": false,
     "tacts": 1,
     "sources": [
-      "K29"
+      "K29",
+      "T129"
     ],
     "description": "Load signed constant at bit 19",
     "status": "implemented",
@@ -372,7 +387,9 @@
     "tacts": 1,
     "sources": [
       "T70",
-      "K31"
+      "K31",
+      "T127",
+      "T128"
     ],
     "description": "Checksum addition without overflow event",
     "status": "implemented",

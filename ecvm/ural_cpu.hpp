@@ -86,7 +86,7 @@ private:
     IExtMemoryDevice &reader;
     IExtMemoryDevice *magnetic = nullptr;
     bool magneticRead = false;
-    bool shiftSignedZero = false;
+    bool shiftSignedZero = true;
     std::ostream *trace = nullptr;
     Phase phase = Phase::Ready;
     Stop reason = Stop::Manual;

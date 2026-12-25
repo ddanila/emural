@@ -13,7 +13,7 @@ import smolnikov as sm
 import ural
 
 
-def run(name, base, zones, direct=False, retry=None, signed=True):
+def run(name, base, zones, direct=False, retry=None, signed=False):
     with tempfile.TemporaryDirectory() as tmp:
         folder = Path(tmp)
         image = folder / ("caller.mem" if direct else "caller.upt")
@@ -41,7 +41,21 @@ def run(name, base, zones, direct=False, retry=None, signed=True):
                     cmd.extend([flag, path])
         state = json.loads(subprocess.check_output(cmd, timeout=10))
         assert state["reason"] == "halt" and not state["phi"], state
-        events = list(pfk_trace.events(trace.read_text().splitlines()))
+        lines = trace.read_text().splitlines()
+        events = list(pfk_trace.events(lines))
+        if name == "asin2" and state["pc"] == "0034":
+            # M256: after SHIFT at 3755, minus zero takes 3756 to 3745.
+            states = [
+                tuple(int(x, 8) for x in line.split()[2:])
+                for line in lines
+                if " state " in line
+            ]
+            transition = [
+                (s[3], s[5] & 1, s[9], n[0])
+                for s, n in zip(states, states[1:])
+                if s[0] == 0o3756 and s[4] == 1 << 35
+            ]
+            assert transition == [((1 << 37) - 1, 1, 0o7761, 0o3745)], transition
         return state, ural.parse(dump.read_text())[1], events
 
 
@@ -116,9 +130,6 @@ for name, (zone, length) in pfk.ROUTINES.items():
         ]
     failures(name, zones)
     print(name, "ПФК relocation and media retry passed")
-# T54–55 and K26 conflict with M256. Pin the first divergent relocation.
+# The compatibility flag now agrees with the unmodified CPU.
 zones = pfk.sources("asin2")
-h = zones[0o166]
-_, out, _ = run("asin2", 0o1200, zones, signed=False)
-diff = [a for a, v in sm.relocate(h, 0o122, 0o1200).items() if out[a] != v]
-assert diff == [0o1243, 0o1246, 0o1247, 0o1251, 0o1253, 0o1256, 0o1260], diff
+assert run("asin2", 0o1200, zones) == run("asin2", 0o1200, zones, signed=True)

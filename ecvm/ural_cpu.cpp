@@ -376,6 +376,7 @@ void URAL::CPU::advance()
         DoubleCell value(S.value);
         value.setSign(_RGAU.dPrec.sign());
         S.value = value;
+        _RGAU.dPrec = value; // T151–154, I3 replaces the sign source.
         negative = value.sign();
         break;
     }
@@ -385,17 +386,22 @@ void URAL::CPU::advance()
         const uint64_t bits = _RGAU.data;
         _RGAU.data = n >= 36 ? 0 : count.sign() ? bits >> n : (bits << n) & (2*unit-1);
         S.value = _RGAU.dPrec;
-        // T54–55 and K26 test all 36 bits. M256 requires either zero.
+        // T95, T98, T158 and T208: the zero detector has 35 inputs.
+        // The shifted sign is latched separately.
         negative = shiftSignedZero ? !_RGAU.dPrec.magnitude() : !_RGAU.data;
         break;
     }
     case 012: case 013: case 014: {
         _RGAU = operand();
         Word_t bits;
+        // T162–163: the fixed 36-pulse scan meets an odd short
+        // operand in the low half. The final I4 copies the result to R.
+        if ((a & 1) && !_RGK.command.addrLength) _RGAU.data >>= 18;
         bits.dPrec = S.value;
         if (decoder == 012) bits.data &= _RGAU.data;
         if (decoder == 013) bits.data |= _RGAU.data;
         if (decoder == 014) bits.data ^= _RGAU.data;
+        _RGAU = bits;
         S.value = bits.dPrec;
         negative = decoder == 014 ? bits.data != 0 : bits.data == 0;
         break;
@@ -423,6 +429,7 @@ void URAL::CPU::advance()
         Word_t w;
         w.dPrec.setMagnitude(uint64_t(a) << 18);
         w.dPrec.setSign(_RGK.command.addrLength);
+        _RGAU = w; // T129, address transfer through R
         S.value = w.dPrec;
         arithmetic = true;
         break;
@@ -491,6 +498,9 @@ void URAL::CPU::advance()
         return;
     }
     if (arithmetic) negative = S.value.sign() >> 1;
+    // T127–129, T133. I5 writes the result sign to the shared latch.
+    if (decoder == 01 || decoder == 03 || decoder == 04 || decoder == 026)
+        _RGAU.dPrec.setSign(negative);
     finish(next, arithmetic && (S.value.sign() == 1 || S.value.sign() == 2));
 }
 

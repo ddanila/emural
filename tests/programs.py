@@ -125,17 +125,17 @@ def vectors():
                               ('OR',x|y,not(x|y)),('XOR',x^y,x!=y)]:
             emit('LOAD',a)
             emit(op,b)
-            expected.append((len(commands),raw(value),y,flag))
-        emit('REG',a)
+            expected.append((len(commands),raw(value),value,flag))
         emit('CONST',i+64+(0o4000 if i%2 else 0))
+        emit('REG',a)
         emit('SHIFT')
         value = (x>>i if i%2 else x<<i) % (2*sign)
-        expected.append((len(commands),raw(value),value,not value))
+        expected.append((len(commands),raw(value),value,not (value%sign)))
         emit('LOAD',a)
         emit('SUM',b)
         total = raw(x)+raw(y)
         total = (total-1)%mask+1 if total else 0
-        expected.append((len(commands),total,y,bool(total>>36)))
+        expected.append((len(commands),total,y%sign | ((total>>36)<<35),bool(total>>36)))
     result, states = program('\n'.join(commands+['HALT 0','.org 2000']+data))
     assert not result['phi']
     for tick,s,r,omega in expected:

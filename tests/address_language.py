@@ -174,8 +174,7 @@ for _, state, out in execute(entry, mem):
     assert (out[0o160] << 18) | out[0o161] == 0o412345670123
 print("Y211–223 signed counters, products, shifts, strides and modification passed")
 
-# Compare Y216 with the current CPU without assigning authority to either
-# reading. The stored S is measured directly, including its low 18 bits.
+# T162 confirms the Y216 example. Measure both halves of stored S.
 entry, mem, _ = ural.assemble("""
 .org 0020
 LOAD @100
@@ -189,8 +188,8 @@ HALT 0
 """)
 for _, state, out in execute(entry, mem):
     observed = (out[0o110] << 18) | out[0o111]
-    assert observed == 0o377777000000 and observed != 0o000000703707
-print("Y216 odd AND discrepancy reproduced")
+    assert observed == 0o000000703707
+print("Y216 odd AND passed")
 
 # Y169. The four address digits straddle two short cells. The example
 # stream is synthetic. Zero padding remains visible in the raw decoding.

@@ -44,11 +44,20 @@ with KK and Y, including odd operands and register side effects.
 
 ## Register and trace conventions
 
-K26–27 assign the memory operand to R on 10 and 12–14. The emulator
-uses the shifted bits in both R and S on 11. Shifting by at least 36
-leaves zero. T54–55 and K26 support the default +0 test. See the
-[M256 mask discrepancy](../library/pfk.md#a-conflict-at-shift) for the
-optional ±0 test. For 14 the emulator follows T60's mismatch rule. The tiny
+On 01, 03, 04 and 26 the operand magnitude remains in R. The result
+sign reaches the shared sign latch at I5 (T127–129, T133). This affects
+a following 05. On 20 the command address travels through R (T98, T129).
+For a shift use CONST, REG, SHIFT in that order. On 10 the operand
+supplies only its sign, and I3 transfers the magnitude of S into R
+(T151–154). For 12–14, T162–163 specify a 36-pulse scan and a final
+copy of the logical result into R. Odd short operands meet the low half.
+This hardware effect explains Y216 despite the programming restriction
+to even operands. These transfer paths take precedence over K26–27.
+
+On 11, I4 leaves the shifted bits in R, then I5 copies to S. The
+[35-input detector](../library/pfk.md#the-shift-zero-detector) excludes
+the separate sign. Shifts of 36 bits or more leave zero.
+For 14 the emulator follows T60's mismatch rule. The tiny
 ω relation on K27 is hard to distinguish. For 15, tact one exposes the
 normalized S with the PC held. Tact two writes memory and loads the
 exponent into S and R. The intermediate values are a tact-level model.

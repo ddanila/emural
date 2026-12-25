@@ -13,8 +13,8 @@ relocator as an independent check of the final drum.
 ```sh
 make
 python3 tools/pfk.py asin2 --base 1200 -o build/asin2
-build/ural-run build/asin2.mem --shift-signed-zero
-build/ural-run build/asin2.upt --magnetic build/asin2.umt --shift-signed-zero --trace build/asin2.trace --dump-drum build/asin2.end
+build/ural-run build/asin2.mem
+build/ural-run build/asin2.upt --magnetic build/asin2.umt --trace build/asin2.trace --dump-drum build/asin2.end
 python3 tools/pfk_trace.py build/asin2.trace
 ```
 
@@ -50,19 +50,21 @@ The tests compare every half, including the untouched trailer, at bases
 0100, 1200 and the highest even placement below 3660. They compare mask
 fetches, the ordered stores and both returns between the two runs.
 
-## A conflict at SHIFT
+## The SHIFT zero detector
 
-T54–55 and K26 specify an all-bits-zero test for 11. Under this default,
-ПФК consumes the negative-zero sentinel as another selection bit. At
-base 1200 the arcsine job halts normally but differs from the offline
-result at **1243, 1246, 1247, 1251, 1253, 1256 and 1260**. Its checksum
-passes because the test precedes relocation.
+The phrase “all bits” on T54–55 refers to a physical register. T95
+identifies the 35-bit register in block 10. T98 explicitly connects its
+zero detector to SHIFT, REG and normalization. T158–159 put the sign in a
+separate latch before I5, and T208 specifies 35 detector inputs. Thus a
+shift still carries the sign bit but either signed zero raises ω. This
+also explains the negative-zero sentinel in M256 without a special case.
 
-M256 instead describes switching masks on negative zero. The explicit
-`--shift-signed-zero` option changes only the ω test for 11, for the
-whole run. This takes the branch at 3756 and reproduces all expected
-targets for both masks. The tests retain both outcomes. This disagreement
-does not establish which machine revisions used which behavior.
+At base 1200, direct tact 589 leaves S=1777777777777, R=400000000000,
+ω=1 and F=7761. The branch at 3756 takes 3745 and the mask fetch changes
+from 025324 to 025322. The former 36-bit test silently misrelocated
+1243, 1246, 1247, 1251, 1253, 1256 and 1260. The checksum precedes
+formation and cannot catch this. The default now agrees with the offline
+relocator. The existing `--shift-signed-zero` flag remains accepted.
 
 ## Magnetic images and operator retry
 

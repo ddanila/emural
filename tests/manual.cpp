@@ -496,7 +496,7 @@ int main() {
         shift.put(1,0174100);
         shift.put(2,0110000);
         shift.run(3);
-        check(signedZero ? "M256 shift -0" : "T54 shift -0",
+        check(signedZero ? "M256 shift -0" : "legacy shift -0",
               octals(1ULL<<35,signedZero),octals(shift.c.snapshot().reg,shift.c.omega()));
     }
     Rig norm;
@@ -515,8 +515,10 @@ int main() {
     check("K28 fraction and exponent","200000000000 400042000000 0 1",
           octals(norm.c.drum[040].data,norm.c.snapshot().reg,norm.c.omega(),norm.c.regSCHK()));
     norm.at(0,0204107);
-    norm.put(1,0110000);
-    norm.run(2);
+    norm.put(1,0174104);
+    norm.c.drum[042].data = 0400042000000ULL;
+    norm.put(2,0110000);
+    norm.run(3);
     check("M125 right seven",octals(0400042000000ULL>>7),octals(norm.c.snapshot().reg));
     norm.c.reset();
     norm.c.drum[040].data=0377777777777ULL;

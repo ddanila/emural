@@ -21,7 +21,14 @@ def events(lines):
     for line in lines:
         t, name, *values = line.split()
         a, b = map(lambda x: int(x, 8), values[:2])
-        if name == "execute" and a in PHASES:
+        if name == "state" and a == 0o3756 and int(values[4], 8) == 1 << 35:
+            yield (
+                int(t),
+                "mask -0 omega=" + str(int(values[5], 8) & 1),
+                a,
+                int(values[9], 8),
+            )
+        elif name == "execute" and a in PHASES:
             yield int(t), PHASES[a], a, b
         elif name in ("magnetic-seek", "halt", "result"):
             yield int(t), name, a, b

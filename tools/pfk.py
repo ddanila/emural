@@ -68,8 +68,6 @@ if __name__ == "__main__":
     p.add_argument("-o", type=Path, required=True, help="output stem")
     args = p.parse_args()
     try:
-        if args.name == "asin2":
-            print("Use ural-run --shift-signed-zero for the M256 mask transition.")
         zones = sources(args.name)
         params = args.name, ural.number(args.base, 0o3777), zones
         args.o.with_suffix(".mem").write_text(ural.image(*job(*params, direct=True)))

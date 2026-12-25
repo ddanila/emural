@@ -3,7 +3,9 @@
 Page IDs refer to the [PDF register](README.md). These are selected
 readings of the Ural material, not whole-page transcriptions. The
 [technical reference](../manuals.md) still governs the default CPU.
-This pass adds checks and records differences without changing the CPU.
+The [discrepancy register](../discrepancies.csv) records the current
+decision and regression for each reading. The page register preserves
+the original review questions, including those since resolved.
 
 ## Hardware and execution
 
@@ -35,11 +37,11 @@ This pass adds checks and records differences without changing the CPU.
 
 | Source | Reading | Current implementation |
 |---|---|---|
-| Y204–206, Y210–213 | After 01/03/04 the second operand in R takes the sign of the result. A following 05 can consume it. | R retains the operand sign. Check chains with opposite signs before changing this. |
-| Y206–207, Y214–215 | 10 and 12–14 leave the result in R. The formula for 11 clears R. | K26–27 support the operand for 10 and 12–14. T55 supports the shifted bits in R for 11. |
-| Y208, Y218 | 20 sets S and R to the address constant. | Only S changes. |
+| Y204–206, Y210–213 | After 01/03/04 the second operand in R takes the sign of the result. A following 05 can consume it. | T127–129 and T133 support the result sign. Tested through 05. |
+| Y206–207, Y214–215 | 10 and 12–14 leave the result in R. The formula for 11 clears R. | T151–163 support the result for 10–14, including the shifted bits on 11. |
+| Y208, Y218 | 20 sets S and R to the address constant. | T129 confirms both change. |
 | Y213–214 | Nonzero times either zero gives +0. Zero as the first operand behaves differently. Same-sign zero divided by zero gives 2−2⁻³⁵ and opposite signs give +0. | The multiplier uses sign parity. Zero division sets overflow with zero magnitude. These claims need independent confirmation. |
-| Y216 | Odd logical operands enter the low half even with a full-width flag. | Short operands enter the high half. KK149 restricts the relevant addresses to even ones. |
+| Y216 | Odd logical operands enter the low half even with a full-width flag. | T162–163 confirm the low half for short operands. The raw odd full case remains open. |
 | Y216–217 | An odd full 15 or 16 selects the low half for storage. | The assembler rejects odd full cells. Raw full stores select the containing word. |
 | Y227, row 25 | The expression uses a, the printed register load uses d. | Test both variants with unequal values and keep the distinction explicit. |
 | Y237 | Two operands are blank. | The [sparse example](../../examples/historical/README.md) records both inferences. |
@@ -51,8 +53,8 @@ This pass adds checks and records differences without changing the CPU.
   `777777`, S = `377777 703707`, result `000000 703707`. PP-OCRv5
   retained all six mask digits. A local Qwen3-VL-4B reading returned
   five sevens but the same result. The visual check controls.
-  The CPU produces `377777 000000` from both loader paths. The test
-  records this discrepancy so a future fix requires an explicit update.
+  Both loader paths now reproduce the printed result. The former
+  high-half alignment yielded `377777 000000`.
 
 ## What runs
 
@@ -90,3 +92,7 @@ KK295 lists V. N. Bondarenko, I. T. Plotnikov and P. P. Polozov,
 Engineering Academy, 1957. This is a bibliographic lead only. Y288
 item 16 cites Smolnikov (1961), so matching descriptions in these two
 works may share a source.
+
+The Computer Museum [1957 bibliography, item 69](https://www.computer-museum.ru/books/ural_biblio/1957.htm)
+and [Ural references](https://www.computer-museum.ru/books/urals/urals26.htm)
+corroborate the citation. Neither supplied a verified scan for this audit.

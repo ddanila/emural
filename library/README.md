@@ -44,8 +44,7 @@ words are octal. Scan IDs, errors and tact counts use decimal.
 * **Reviewed** covers the calling convention and layout. **Mask** marks a
   checked relocation example. **Checksum** indicates transcribed words
   checked against the book, without validating the function.
-* **Relocated** records agreement with the offline model. **Relocated-M256**
-  requires the signed-zero option. **Executed** covers ПФК itself.
+* **Relocated** records agreement with the offline model. **Executed** covers ПФК itself.
 * **Tested-discrepancies** marks the logarithm, the only routine with a
   full numerical campaign. No M-20 instructions or library binaries enter
   the reconstruction. The [Koshechka Б-9 study](https://github.com/ddanila/koshechka/blob/main/RESEARCH.md#historical-programming-and-libraries)
@@ -87,7 +86,7 @@ A checksum failure stops with the zone command for retry. The decimal
 output routine loads last because it reuses part of the same memory.
 The `make log32` tape contains pre-relocated code. Run [`make pfk`](pfk.md)
 to execute the original checker and relocator with logical magnetic input.
-The arcsine case exposes a disagreement over SHIFT on negative zero.
+The arcsine case checks the SHIFT zero detector at the mask boundary.
 
 ### Evidence that changed the CPU
 
