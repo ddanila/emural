@@ -2,10 +2,14 @@
 set -eu
 cd "$(dirname "$0")/.."
 tmp=$(mktemp -d)
-trap 'rm -f "$tmp/manual" "$tmp/loader.upt" && rmdir "$tmp"' EXIT
+trap 'rm -f "$tmp/ural-run" "$tmp/manual" "$tmp/loader.upt" && rmdir "$tmp"' EXIT
 python3 reference/check.py
+python3 tools/catalog.py --check
 python3 tests/loader.py >"$tmp/loader.upt"
 cmp tests/loader.upt "$tmp/loader.upt"
 "${CXX:-c++}" -std=c++17 -Wall -Wextra ${CXXFLAGS:-} -Ilibural -Iecvm \
     tests/manual.cpp ecvm/ural_cpu.cpp libural/ural.cpp -o "$tmp/manual"
 "$tmp/manual"
+"${CXX:-c++}" -std=c++17 -Wall -Wextra ${CXXFLAGS:-} -Ilibural -Iecvm \
+    tools/ural-run.cpp ecvm/ural_cpu.cpp libural/ural.cpp -o "$tmp/ural-run"
+python3 tests/programs.py "$tmp/ural-run"

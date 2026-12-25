@@ -1,0 +1,15 @@
+.org 0020
+BEGIN 0002
+outer: -CONST 7777
+STORE saved
+BEGIN 0001
+inner: -LOAD 0101
+PRINT
+LOOP inner
+MOD saved
+BEGIN 3777
+LOOP outer
+HALT 0000
+saved: .half 0
+.org 0100
+.word 000001000002
