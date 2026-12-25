@@ -93,10 +93,10 @@ T,91,-,8.4,F8.17?,unchecked,low confidence
 T,92,87,8.4,,unchecked,
 T,93,88,8.4,,unchecked,
 T,94,89,8.4,F8.18?,unchecked,low confidence
-T,95,90,8.4,,unchecked,
-T,96,-,8.4,F8.19?,unchecked,low confidence
+T,95,90,8.4,,partial,
+T,96,-,8.4,F8.19?,partial,low confidence
 T,97,91,8.4,,unchecked,
-T,98,92,8.4,,unchecked,
+T,98,92,8.4,,partial,
 T,99,93,8.4,,unchecked,
 T,100,94,8.4,,unchecked,
 T,101,95,8.4,F8.20?,unchecked,low confidence
@@ -125,13 +125,13 @@ T,123,113,8.5,,unchecked,
 T,124,114,8.5,F8.30,unchecked,low confidence
 T,125,115,8.5,,unchecked,
 T,126,116,8.5,,unchecked,
-T,127,117,8.5,,unchecked,
+T,127,117,8.5,,partial,
 T,128,118,8.5,,partial,
-T,129,119,8.5,,unchecked,
-T,130,120,8.5,,unchecked,
+T,129,119,8.5,,partial,
+T,130,120,8.5,,partial,
 T,131,-,8.5,F8.31?,unchecked,low confidence
 T,132,121,8.5,F8.32,unchecked,low confidence
-T,133,122,8.5,,unchecked,
+T,133,122,8.5,,partial,
 T,134,123,8.5,,unchecked,
 T,135,124,8.5,,unchecked,
 T,136,-,8.5,F8.33?,unchecked,low confidence
@@ -152,16 +152,16 @@ T,150,137,8.5,F8.39?,partial,
 T,151,138,8.5,,partial,
 T,152,-,8.5,F8.40?,unchecked,low confidence
 T,153,139,8.5,F8.41,unchecked,low confidence
-T,154,140,8.5,,unchecked,
+T,154,140,8.5,,partial,
 T,155,-,8.5,F8.42?,unchecked,low confidence
 T,156,141,8.5,F8.43?,unchecked,low confidence
 T,157,142,8.5,,unchecked,
-T,158,143,8.5,,unchecked,
-T,159,144,8.5,,unchecked,
+T,158,143,8.5,,partial,
+T,159,144,8.5,,partial,
 T,160,-,8.5,F8.44?,unchecked,low confidence
 T,161,145,8.5,F8.45,unchecked,low confidence
-T,162,146,8.5,,unchecked,
-T,163,147,8.5,,unchecked,
+T,162,146,8.5,,partial,
+T,163,147,8.5,,partial,
 T,164,148,8.5,,partial,
 T,165,-,8.5,F8.46,unresolved,low confidence
 T,166,150,8.5,,unchecked,
@@ -206,7 +206,7 @@ T,204,-,8.6,F8.59?,unchecked,low confidence
 T,205,181,8.6,,unchecked,
 T,206,182,8.6,,unchecked,
 T,207,-,8.6,F8.60?,unchecked,low confidence
-T,208,183,8.6,,unchecked,
+T,208,183,8.6,,partial,
 T,209,184,8.6,,unchecked,
 T,210,-,8.6,F8.61?,unchecked,low confidence
 T,211,185,8.6,,unchecked,

@@ -1,0 +1,15 @@
+id,pages,evidence,reading,previous,decision,confidence,status,test
+zero-cell,KK142 KK146,KK146 p146,KK contradicts itself on permanent zero and excludes pair 4000,writable 0000 and accessible 4000,retain both until separate addressing evidence,low,open,tests/accuracy.py#cell-zero
+result-sign,Y204 Y205 Y206 Y210 Y211 Y213,T127 p117 T128 p118 T129 p119 T133 p122,01 03 04 26 finish with result sign on shared trigger,operand sign,retain operand magnitude and use result sign,high,fixed,tests/accuracy.py#chain-
+logic-register,Y206 Y207 Y214 Y215,T151 p138 T154 p140 T162 p146 T163 p147,I3 or I4 transfers result to register,operand retained for 10 12 13 14,return direct-code result,high,fixed,tests/accuracy.py#logic-R-
+shift-register,Y207,T158 p143,I4 prepares register for I5 transfer,shifted result in R,keep shifted result despite Y formula,high,confirmed,tests/accuracy.py#shift-
+constant,Y208 Y218,T98 p92 T129 p119,parallel command address load via R,stale R,write S and R,high,fixed,tests/accuracy.py#constant
+product-zero,Y213,Y213 p210,second zero forces positive zero,sign parity,retain parity pending pulse-level rounding evidence,low,open,tests/accuracy.py#zeros-
+division-zero,Y214,Y214 p211,equal signs on zero over zero give maximum positive excess,zero magnitude and overflow,retain bounded fallback pending confirmation,low,open,tests/accuracy.py#zeros-
+odd-logic,Y216,T162 p146 T163 p147,odd short meets low half during fixed 36 pulses,high half,align short 12 13 14 low for odd addresses,high,fixed,tests/address_language.py#Y216
+odd-full,Y216 Y217,Y216 p213 Y217 p214,odd full flag can select low part for 15 and 16 or be ignored for logic,raw full pair and assembler rejection,retain existing unsupported encoding pending confirmation,low,open,tests/accuracy.py#odd-full
+overflow-store,Y217,T168 p152 T171 p155,bit 36 determines stored sign,bit 36,keep overflow bit transfer,high,confirmed,tests/manual.cpp#T168
+odd-group,Y224,M141 p140 Y224 p221,odd full transfer claims conflict,diagnostic,keep bounded OddEnd stop,medium,open,tests/manual.cpp#odd full end
+row25,Y227,Y227 p224,formula uses a but register source d,literal and inferred variants,keep both results visible,medium,editorial,tests/address_language.py#25 literal
+sparse,Y237,Y235 p232 Y236 p233 Y237 p234,two operands absent,gamma and tau+1 inferred,retain marked reconstruction with independent matrix check,medium,editorial,tests/historical_jobs.py#sparse
+mask,M256 M261,T95 p90 T98 p92 T158 p143 T159 p144 T208 p183,35 inputs exclude sign,all 36 bits required zero,SHIFT tests magnitude by default,high,fixed,tests/pfk_jobs.py#3756
