@@ -1,5 +1,7 @@
 # Smolnikov’s standard subroutines
 
+Use the [magnetic tape guide](magnetic.md) to record and run the complete library.
+
 See [the full library](reconstruction.md) for all 20 routines, execution
 examples, source corrections and known numerical discrepancies.
 

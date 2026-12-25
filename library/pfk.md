@@ -69,7 +69,7 @@ relocator. The existing `--shift-signed-zero` flag remains accepted.
 
 ## Magnetic images and operator retry
 
-The headless runner accepts a read-only logical image. Each header
+The runner and Qt accept logical images, initially read-only. Each header
 is `zone NNNN`, followed by one or more lines of six or twelve octal
 digits. Full words are high half first. Each zone holds up to 2048
 halves. Keys 0000–0177 select the upper head and 1000–1177 the lower
@@ -77,11 +77,10 @@ halves. Keys 0000–0177 select the upper head and 1000–1177 the lower
 invalid. A failed parse leaves the existing medium intact.
 
 For 31, the first operand specifies width and start. Continuation 01
-selects punched input, 02 magnetic input. The third word gives the
+selects punched input, 02 magnetic input and 03 magnetic output. The third word gives the
 inclusive end. Each read consumes one or two halves, wrapping the drum
 as necessary. The model omits physical tape timing, the spurious final
-add reported in M142–143 and magnetic writing via 03. Mounting magnetic
-images is currently limited to the headless runner.
+add reported in M142–143. See the [recording and console guide](magnetic.md).
 
 On a checksum mismatch ПФК executes a modified 37 at 3674 or 3736.
 R shows the offending 02 command in its high half. To simulate an

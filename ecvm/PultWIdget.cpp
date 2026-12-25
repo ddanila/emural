@@ -47,9 +47,20 @@ _ural(ural)
         _ural.setWriteProtect(on);
         emit regsUpdated();
     });
+    connect(widget.checkBox_2, &QCheckBox::toggled, this, [this](bool on) {
+        _ural.setMagneticStop(on);
+        const auto s = _ural.snapshot();
+        if (!on && s.reason == URAL::CPU::Stop::Tape && s.tapeError == URAL::TapeError::Interlock &&
+            s.direction != URAL::CPU::Direction::Punched) emit start();
+    });
+    connect(widget.checkBox_3, &QCheckBox::toggled, this, [this](bool on) {
+        _ural.setMagneticInhibit(on);
+        emit regsUpdated();
+    });
     connect(widget.checkBox_4, &QCheckBox::toggled, this, [this](bool on) {
         _ural.setTapeStop(on);
-        if (!on && _ural.snapshot().reason == URAL::CPU::Stop::Tape &&
+        if (!on && _ural.snapshot().direction == URAL::CPU::Direction::Punched &&
+            _ural.snapshot().reason == URAL::CPU::Stop::Tape &&
             _ural.snapshot().tapeError == URAL::TapeError::Interlock)
             emit start();
     });

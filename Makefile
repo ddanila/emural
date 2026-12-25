@@ -43,3 +43,21 @@ books:
 .PHONY: test-standard
 test-standard: test-pfk
 	python3 tests/standard_jobs.py build/ural-run
+
+.PHONY: test-magnetic library-tape historical-loader test-historical-loader
+test-magnetic: build/ural-run
+	python3 tests/magnetic.py build/ural-run
+
+library-tape: build/ural-run
+	python3 tools/library_tape.py build/media
+	@set -e; for variant in printed runnable; do \
+		build/ural-run build/media/record-$$variant.upt --magnetic-write --dump-magnetic build/media/$$variant-cpu.umt; \
+		cmp build/media/$$variant.umt build/media/$$variant-cpu.umt; \
+	done
+
+historical-loader: library-tape
+	build/ural-run build/media/loader.upt --magnetic build/media/runnable-cpu.umt --resume-at 0005 --resume-at 3720 --dump-drum build/media/loaded.mem --trace build/media/loader.trace
+	build/ural-run build/media/demo.upt --magnetic build/media/runnable-cpu.umt --resume-at 0005
+
+test-historical-loader: build/ural-run
+	python3 tests/library_loader.py build/ural-run

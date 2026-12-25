@@ -27,6 +27,7 @@
 class URAL::CPU
 {
 public:
+    enum class Direction { None, Punched, Playback, Record };
     enum class Phase { Ready, Divide2, Divide3, Divide4, Select, Search, Transfer, Normalize2 };
     enum class Stop { None, Manual, Step, Address, Overflow, Halt, Tape,
                       InvalidCommand, GroupStep, WriteProtected };
@@ -37,11 +38,20 @@ public:
         Stop reason;
         TapeError tapeError;
         unsigned original, counter;
+        Direction direction;
+        unsigned head, transferred, total;
+        bool recording;
     };
 
     CPU(IPrintDevice&, IExtMemoryDevice&);
     void setShiftSignedZero(bool enabled) { shiftSignedZero = enabled; }
-    void setMagnetic(IExtMemoryDevice *device) { magnetic = device; }
+    bool setMagnetic(MagneticTape *device) {
+        if (phase == Phase::Transfer && direction != Direction::Punched) return false;
+        magnetic = device;
+        return true;
+    }
+    void setMagneticStop(bool on) { magneticStop = on; }
+    void setMagneticInhibit(bool on) { magneticInhibit = on; }
     Snapshot snapshot() const;
     void setTrace(std::ostream *stream) { trace = stream; }
     void start() { reason = Stop::None; }
@@ -84,8 +94,11 @@ public:
 private:
     IPrintDevice &printer;
     IExtMemoryDevice &reader;
-    IExtMemoryDevice *magnetic = nullptr;
-    bool magneticRead = false;
+    MagneticTape *magnetic = nullptr;
+    Direction direction = Direction::None;
+    bool magneticStop = false, magneticInhibit = false;
+    unsigned transferred = 0, total = 0;
+    std::vector<unsigned> pending;
     bool shiftSignedZero = true;
     std::ostream *trace = nullptr;
     Phase phase = Phase::Ready;

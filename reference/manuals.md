@@ -73,7 +73,7 @@ The operation defines ω. In particular, negative overflow can produce
 | 24 Е4, 25 Нц | 25 complements the count into F. When the remaining offset is nonzero, 24 reduces it by the stride and branches. | K30–31, M132–134 |
 | 26 См | Add as in 01 with a new φ event inhibited. | T70, T128, M137–138 |
 | 30 Из | Add a signed half to the next command with end-around carry. | M129–131 |
-| 31 Гр | Read through the inclusive end. Select punched input with 01 or magnetic input with 02. Magnetic writing via 03 remains unsupported. | M139–143, K34 |
+| 31 Гр | Read through the inclusive end. Select punched input with 01 or magnetic input with 02. Record a magnetic zone with 03. See [limits and operation](../library/magnetic.md). | M139–143, K34 |
 | 37 Ос | Load S and R as for 02, set ω from sign and stop. | K33 |
 
 T41–43 and T45. Multiplication processes four groups of nine pulses

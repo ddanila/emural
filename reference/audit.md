@@ -88,12 +88,12 @@ The drum editor is a separate debugging interface.
 
 **Programming coverage.** The [program suite](../tests/programs.py)
 observes all 32 decoder positions in production CPU traces. Five codes
-idle for one tact (K33). Group 31 reads punched and magnetic zones. Coverage
+idle for one tact (K33). Group 31 reads punched and magnetic zones and records magnetic zones. Coverage
 means a slot executed at least once. See the [catalogue](../isa/card.md)
 and [evidence](isa.md) for individual semantics. Tests exercise nine
 programs through both load paths, round-trip a random full drum and
-compare 448 cases against Python integer calculations. The [library suite](../library/README.md) also checks five published
-checksums and measures 4,096 calls to the original logarithm routine.
+compare 448 cases against Python integer calculations. The [library suite](../library/README.md) also compares the complete [recorded library](../library/magnetic.md)
+with its source images and measures 4,096 calls to the original logarithm routine.
 The Qt test loads an assembled image and checks the first indexed selection.
 
 [ПФК](../library/pfk.md) runs from both a direct image and a punched
@@ -103,7 +103,7 @@ exercise self-modification, signed zero, indirect addressing and arithmetic.
 See the [additional textbook audit](books/audit.md) for open differences in
 zero division, odd operands and register state.
 
-**Remaining work.** Physical magnetic tape, magnetic writes, Qt mounting, output punching, power and maintenance
+**Remaining work.** Physical magnetic tape timing, output punching, power and maintenance
 circuitry, the division service selector and complete lamp coverage
 remain open. Check T36's ambiguous
 memory sign, T164–169's missing p. 149 and the M99/Z8 disagreement on

@@ -50,7 +50,10 @@ void URAL::CPU::reset()
 {
     original = counter = pc = decoder = cursor = last = zone = 0;
     _RGK.data = _RGAU.data = S.data = 0;
-    loopActive = overflow = negative = boot = printing = full = magneticRead = false;
+    loopActive = overflow = negative = boot = printing = full = false;
+    direction = Direction::None;
+    transferred = total = 0;
+    pending.clear();
     phase = Phase::Ready;
     reason = Stop::Manual;
     error = TapeError::None;
@@ -70,14 +73,17 @@ uint16_t URAL::CPU::statusRegister() const
     return negative | (overflow << 1) | ((reason != Stop::None) << 8) |
            (repeat << 9) | ((printMode == PRINT_MODE2) << 10) |
            ((printMode == PRINT_MODE1) << 11) | ((decoder == 032) << 13) |
-           ((boot || transferring()) << 14);
+           ((boot || (transferring() && direction == Direction::Punched)) << 14) |
+           ((direction == Direction::Playback || direction == Direction::Record) << 15);
 }
 
 URAL::CPU::Snapshot URAL::CPU::snapshot() const
 {
     return {ticks, S.value.magnitude() | (S.value.sign() << 35), _RGAU.data,
             controlRegister().data, pc, unsigned(_RGK.data), decoder, statusRegister(),
-            unsigned(blockPhi | (protect << 1) | (hold << 2)), zone, phase, reason, error, original, counter};
+            unsigned(blockPhi | (protect << 1) | (hold << 2)), zone, phase, reason, error, original, counter,
+            direction, (zone >> 9) & 1, transferred, total,
+            phase == Phase::Transfer && direction == Direction::Record};
 }
 
 void URAL::CPU::event(const char *name, uint64_t a, uint64_t b)
@@ -252,45 +258,78 @@ void URAL::CPU::transfer()
     // The initial-start circuitry supplies the group and branch without
     // using or overwriting locations 0000..0001 (Smolnikov p. 102).
     if (phase == Phase::Select) {
-        magneticRead = _RGK.command.opCode == 02;
-        if (!magneticRead && _RGK.command.opCode != 01) {
+        const unsigned op = _RGK.command.opCode;
+        if (op < 1 || op > 3) {
             reason = Stop::InvalidCommand;
             return;
         }
-        zone = magneticRead ? _RGK.data & 07777 : _RGK.command.address;
-        if (boot) setCommand(zone); // M106 displays just the number while searching.
+        direction = op == 1 ? Direction::Punched : op == 2 ? Direction::Playback : Direction::Record;
+        zone = op == 1 ? _RGK.command.address : _RGK.data & 07777;
+        if (boot) setCommand(zone);
         phase = Phase::Search;
         return;
     }
-    auto *device = magneticRead ? magnetic : &reader;
-    if (!device) {
-        error = TapeError::Unavailable;
-    } else if (phase == Phase::Search) {
-        error = !magneticRead && tapeStop ? TapeError::Interlock : device->searchZone(zone);
-        event(magneticRead ? "magnetic-seek" : "seek", zone, unsigned(error));
+    const bool mag = direction != Direction::Punched;
+    const bool write = direction == Direction::Record;
+    IExtMemoryDevice *device = mag ? magnetic : &reader;
+    error = TapeError::None;
+    if (phase == Phase::Search) {
+        if (mag ? magneticStop : tapeStop) error = TapeError::Interlock;
+        else if (!device) error = TapeError::Unavailable;
+        else if (!write) error = device->searchZone(zone);
+        else if (zone & ~01177u) error = TapeError::Malformed;
+        else if (magneticInhibit || !magnetic->canWrite()) error = TapeError::ReadOnly;
+        event(mag ? "magnetic-seek" : "seek", zone, unsigned(error));
         if (error == TapeError::None) {
             if (boot) setCommand(010);
             else fetch(pc);
             last = _RGK.command.address;
+            const unsigned span = (last - cursor) & 03777;
+            total = span / (full ? 2 : 1) + 1;
             if (_RGK.command.opCode) error = TapeError::Malformed;
             else if (full && ((cursor | last) & 1)) error = TapeError::OddEnd;
-            else phase = Phase::Transfer;
+            else if (write && (span > 03772 || total > 03772)) error = TapeError::TooLong;
+            else {
+                if (write) {
+                    // M142: the command register advances four addresses.
+                    // The recorded data still ends at the original endpoint.
+                    _RGK.command.address = (last + 4) & 03777;
+                    pending.clear();
+                    event("magnetic-record", zone, total);
+                }
+                phase = Phase::Transfer;
+            }
         }
     } else {
-        if (protect) {
+        if (!write && protect) {
             reason = Stop::WriteProtected;
             return;
         }
-        Word_t word;
-        if (full) error = device->readWord(word);
+        Word_t word{};
+        if (write) {
+            if (magneticInhibit || !magnetic->canWrite()) error = TapeError::ReadOnly;
+            else {
+                const auto &cell = drum[cursor/2];
+                pending.push_back(cell[1+cursor%2].data);
+                if (full) pending.push_back(cell.halfWords.least);
+                event("magnetic-data", cursor, full ? cell.data : pending.back());
+                if (cursor == last) {
+                    error = magnetic->replaceZone(zone, pending);
+                    pending.clear();
+                }
+            }
+        } else if (full) error = device->readWord(word);
         else {
             HalfWord_t h{};
             error = device->readHalfWord(h);
             word.halfWords.most = h.data;
         }
         if (error == TapeError::None) {
-            store(cursor, word, full);
+            if (!write) store(cursor, word, full);
+            ++transferred;
             if (cursor == last) {
+                if (mag) event(write ? "magnetic-commit" : "magnetic-read", zone, transferred);
+                direction = Direction::None;
                 if (boot) {
                     setCommand(0220002);
                     phase = Phase::Ready;
@@ -298,7 +337,10 @@ void URAL::CPU::transfer()
             } else cursor = (cursor + (full ? 2 : 1)) & 03777;
         }
     }
-    if (error != TapeError::None) reason = Stop::Tape;
+    if (error != TapeError::None) {
+        if (mag) event("magnetic-error", zone, unsigned(error));
+        reason = Stop::Tape;
+    }
 }
 
 void URAL::CPU::normalize()
@@ -463,6 +505,7 @@ void URAL::CPU::advance()
         return;
     }
     case 031:
+        total = transferred = 0;
         cursor = a;
         full = _RGK.command.addrLength;
         if (boot) {

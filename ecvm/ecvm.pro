@@ -73,7 +73,7 @@ QMAKE_CXXFLAGS += -D__NO_INLINE__
 LIBS += -Wl,-rpath=../libural/release/ -L../libural/release/ ../libural/release/ural.dll
 }
 
-HEADERS += console.hpp
+HEADERS += console.hpp magnetic.hpp
 panel_tests {
     QT += testlib
     TARGET = panel-tests

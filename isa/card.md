@@ -29,7 +29,7 @@ Octal opcodes. See the [programmer’s reference](index.html) for flags and sour
 |26|См|SUM|cell|1|Checksum addition without overflow event|
 |27|Ноп27|NOP27|-|1|Idle for one tact|
 |30|Из|MOD|half|1|Add signed half to following command|
-|31|Гр|GROUP|start|variable|Read a punched or magnetic zone via two continuation words|
+|31|Гр|GROUP|start|variable|Read punched (01) or magnetic (02) data, or record a magnetic zone (03)|
 |32|Пч|PRINT|-|1|Print S|
 |33|Ноп33|NOP33|-|1|Idle for one tact|
 |34|Ин|FEED|-|1|Advance printer line|

@@ -49,6 +49,11 @@ Run `python3 tools/catalog.py` after editing `isa/instructions.json`.
 
 ## Run published Ural programs
 
+Run `make historical-loader` to [record the 21-zone library and replay
+Smolnikov’s loader](library/magnetic.md). The Qt console also accepts the
+[ready-made magnetic tape](library/media/runnable.umt) and
+[punched demo](library/media/demo.upt).
+
 Run `make test-standard` to check [all 20 Smolnikov routines](library/reconstruction.md),
 including fixed and floating roots, decimal conversions and both trigonometric
 entry points. The guide explains how to generate a single-call job.

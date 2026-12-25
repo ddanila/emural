@@ -51,7 +51,8 @@ void PanelWidget::updateRegisters()
     widget.modesPanel->setValue(s.status >> 8);
     widget.debugPanel->setValue(s.debug);
     using Stop = URAL::CPU::Stop;
-    widget.stopReasonsPanel->setValue(s.reason == Stop::Tape);
+    const bool mag = s.direction == URAL::CPU::Direction::Playback || s.direction == URAL::CPU::Direction::Record;
+    widget.stopReasonsPanel->setValue(s.reason == Stop::Tape ? (mag ? 2 : 1) : 0);
     QString state;
     switch (s.reason) {
     case Stop::None: state = "Работа"; break;
@@ -69,8 +70,10 @@ void PanelWidget::updateRegisters()
         case URAL::TapeError::MissingZone: state = "Зона не найдена"; break;
         case URAL::TapeError::ShortZone: state = "Недостаточно данных в зоне"; break;
         case URAL::TapeError::OddEnd: state = "Нечётный адрес полной ячейки"; break;
-        case URAL::TapeError::Interlock: state = "Остановка при обращении к НПЛ"; break;
-        default: state = "Ошибка формата перфоленты";
+        case URAL::TapeError::Interlock: state = mag ? "Остановка при обращении к НМЛ" : "Остановка при обращении к НПЛ"; break;
+        case URAL::TapeError::ReadOnly: state = "Запись на НМЛ запрещена"; break;
+        case URAL::TapeError::TooLong: state = "Слишком длинная запись"; break;
+        default: state = "Ошибка формата ленты";
         }
     }
     setWindowTitle("Урал — " + state);

@@ -20,6 +20,7 @@
 
 #include "DrumWidget.hpp"
 #include "image.hpp"
+#include "magnetic.hpp"
 #include <QFileDialog>
 #include <QMessageBox>
 #include <fstream>
@@ -36,7 +37,9 @@
 struct Console {
     QtPrintDevice printer;
     QtPunchDrive drive;
+    URAL::MagneticTape medium;
     URAL::CPU cpu{printer, drive.tape()};
+    MagneticDrive magnetic{cpu, medium};
     DrumWidget drum{cpu};
     PultWIdget panel{cpu};
     PanelWidget lamps{cpu};
@@ -45,6 +48,12 @@ struct Console {
 
     Console()
     {
+        auto reopen = new QPushButton("Магнитная лента", &drive);
+        drive.layout()->addWidget(reopen);
+        QObject::connect(reopen, &QPushButton::clicked, &magnetic, &QWidget::show);
+        QObject::connect(&runner, &URALWrapper::tactFinished, &magnetic, &MagneticDrive::refresh);
+        QObject::connect(&runner, &URALWrapper::stopped, &magnetic, &MagneticDrive::refresh);
+        QObject::connect(&panel, &PultWIdget::regsUpdated, &magnetic, &MagneticDrive::refresh);
         QObject::connect(&drum, &DrumWidget::loadRequested, &drum, [this] {
             auto path = QFileDialog::getOpenFileName(&drum, "Load drum image", {}, "Ural (*.mem)");
             if (path.isEmpty()) return;
@@ -90,6 +99,7 @@ struct Console {
         controls.show();
         printer.show();
         drive.show();
+        magnetic.show();
         panel.show();
     }
 };

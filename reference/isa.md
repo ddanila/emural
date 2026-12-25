@@ -9,8 +9,8 @@ The names NOP and Ноп are editorial. K33 calls these codes unused.
   The unused row lists 00, 27, 33, 35, 36 and specifies one idle
   tact. 37 performs 02 then stops. K30–32 preserve ω across loop
   control and command modification. K34 distinguishes magnetic input and output from
-  punched input. M142 gives the magnetic head selector. Both input
-  paths are implemented. Magnetic output remains open.
+  punched input. M142 gives the magnetic head selector. All three
+  paths are implemented for [logical media](../library/magnetic.md).
 * M115–121 give command fields and operation families. M122–124 give
   arithmetic usage examples. M125 specifies bits 19–24 for shifts
   (4107 means right seven), corroborated by K26. M126–128 discuss

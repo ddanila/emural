@@ -1,6 +1,8 @@
 #include "image.hpp"
 #include <charconv>
 #include <fstream>
+#include <filesystem>
+#include <deque>
 #include <iostream>
 #include <vector>
 
@@ -18,20 +20,33 @@ struct Printer : URAL::IPrintDevice {
 
 int main(int argc, char **argv) try {
     if (argc < 2) throw std::runtime_error(
-        "ural-run image.mem|tape.upt [--magnetic zones.umt] [--retry-magnetic zones.umt] [--max-tacts N] [--trace file] [--dump-drum file] [--shift-signed-zero] [--block-phi] [--stop-phi]");
+        "ural-run image.mem|tape.upt [--magnetic zones.umt] [--retry-magnetic zones.umt] [--magnetic-write --dump-magnetic output.umt] [--resume-at OCTAL] [--max-tacts N] [--trace file] [--dump-drum file] [--shift-signed-zero] [--block-phi] [--stop-phi]");
     std::string source(argv[1]), tracePath, dumpPath, magneticPath, retryPath;
+    std::string output;
+    std::deque<unsigned> resumes;
+    bool write = false;
     Printer printer;
     URAL::PunchTape tape;
     URAL::CPU cpu(printer, tape);
     uint64_t limit = 100000;
     for (int i=2; i<argc; ++i) {
         std::string key(argv[i]);
-        if (key == "--block-phi") cpu.setPhiBlock(true);
+        if (key == "--magnetic-write") write = true;
+        else if (key == "--block-phi") cpu.setPhiBlock(true);
         else if (key == "--shift-signed-zero") cpu.setShiftSignedZero(true);
         else if (key == "--stop-phi") cpu.setPhiStop(true);
         else if (++i == argc) throw std::runtime_error("missing option value");
         else if (key == "--magnetic") magneticPath = argv[i];
         else if (key == "--retry-magnetic") retryPath = argv[i];
+        else if (key == "--dump-magnetic") output = argv[i];
+        else if (key == "--resume-at") {
+            std::string n(argv[i]);
+            unsigned address;
+            auto r = std::from_chars(n.data(), n.data()+n.size(), address, 8);
+            if (r.ec != std::errc{} || r.ptr != n.data()+n.size() || address > 03777)
+                throw std::runtime_error("invalid halt address");
+            resumes.push_back(address);
+        }
         else if (key == "--trace") tracePath = argv[i];
         else if (key == "--dump-drum") dumpPath = argv[i];
         else if (key == "--max-tacts") {
@@ -50,6 +65,17 @@ int main(int argc, char **argv) try {
     };
     if (!magneticPath.empty()) mount(magneticPath);
     else if (!retryPath.empty()) throw std::runtime_error("retry requires --magnetic");
+    if (write) {
+        if (output.empty() || !retryPath.empty())
+            throw std::runtime_error("recording requires --dump-magnetic and excludes --retry-magnetic");
+        if (magneticPath.empty()) magnetic.blank();
+        magnetic.setWritable(true);
+        cpu.setMagnetic(&magnetic);
+    }
+    if (!output.empty() && !write && magneticPath.empty())
+        throw std::runtime_error("no magnetic medium");
+    if (!retryPath.empty() && !resumes.empty())
+        throw std::runtime_error("choose retry or explicit resumes");
     std::ifstream input(source);
     if (!input) throw std::runtime_error("cannot open "+source);
     if (source.size() >= 4 && source.substr(source.size()-4)==".upt") {
@@ -59,11 +85,18 @@ int main(int argc, char **argv) try {
         ural_image::Image(input).install(cpu);
         cpu.start();
     }
-    for (auto &path : {magneticPath, retryPath})
-        if (!path.empty() && (path == tracePath || path == dumpPath))
-            throw std::runtime_error("use distinct input and output paths");
-    if (source == tracePath || source == dumpPath || (!tracePath.empty() && tracePath == dumpPath))
-        throw std::runtime_error("use distinct input and output paths");
+    namespace fs = std::filesystem;
+    std::vector<std::string> paths{source, magneticPath, retryPath};
+    for (const auto &dest : {tracePath, dumpPath, output}) {
+        if (dest.empty()) continue;
+        for (const auto &path : paths) {
+            if (path.empty()) continue;
+            if (fs::weakly_canonical(fs::absolute(dest)) == fs::weakly_canonical(fs::absolute(path)) ||
+                (fs::exists(dest) && fs::exists(path) && fs::equivalent(dest, path)))
+                throw std::runtime_error("use distinct input and output paths");
+        }
+        paths.push_back(dest);
+    }
     std::ofstream trace;
     if (!tracePath.empty()) {
         trace.exceptions(std::ios::badbit | std::ios::failbit);
@@ -72,13 +105,25 @@ int main(int argc, char **argv) try {
     }
     for (uint64_t t = 0; t < limit; ++t) {
         if (cpu.tact()) continue;
-        if (retryPath.empty() || cpu.snapshot().reason != URAL::CPU::Stop::Halt) break;
-        mount(retryPath);
-        retryPath.clear();
+        const auto stop = cpu.snapshot();
+        if (stop.reason != URAL::CPU::Stop::Halt) break;
+        if (!resumes.empty() && resumes.front() == ((stop.pc-1) & 03777)) {
+            resumes.pop_front();
+        } else if (!retryPath.empty()) {
+            mount(retryPath);
+            retryPath.clear();
+        } else break;
         cpu.start();
     }
     if (trace.is_open()) trace.close();
     const auto s = cpu.snapshot();
+    if (!output.empty() && magnetic.count()) {
+        std::ofstream out;
+        out.exceptions(std::ios::badbit | std::ios::failbit);
+        out.open(output);
+        if (!magnetic.save(out)) throw std::runtime_error("cannot export magnetic image");
+        out.close();
+    }
     if (!dumpPath.empty()) {
         std::ofstream dump;
         dump.exceptions(std::ios::badbit | std::ios::failbit);

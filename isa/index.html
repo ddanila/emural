@@ -47,7 +47,7 @@ See <a href="../reference/isa.md">evidence and discrepancies</a>.</p>
 <tr><td>26</td><td>См</td><td>SUM</td><td>cell</td><td>1</td><td>Checksum addition without overflow event</td><td>SR</td><td>sign</td><td>no</td><td>T70, K31, T127, T128</td><td>implemented</td><td>op-26</td></tr>
 <tr><td>27</td><td>Ноп27</td><td>NOP27</td><td>-</td><td>1</td><td>Idle for one tact</td><td>-</td><td>keep</td><td>no</td><td>K33</td><td>idle</td><td>op-27</td></tr>
 <tr><td>30</td><td>Из</td><td>MOD</td><td>half</td><td>1</td><td>Add signed half to following command</td><td>IR</td><td>keep</td><td>no</td><td>M129, K32</td><td>implemented</td><td>op-30</td></tr>
-<tr><td>31</td><td>Гр</td><td>GROUP</td><td>start</td><td>variable</td><td>Read a punched or magnetic zone via two continuation words</td><td>M</td><td>keep</td><td>no</td><td>M139, M142, K32, K34</td><td>input only</td><td>op-31</td></tr>
+<tr><td>31</td><td>Гр</td><td>GROUP</td><td>start</td><td>variable</td><td>Read punched (01) or magnetic (02) data, or record a magnetic zone (03)</td><td>M</td><td>keep</td><td>no</td><td>M139, M142, K32, K34</td><td>logical media</td><td>op-31</td></tr>
 <tr><td>32</td><td>Пч</td><td>PRINT</td><td>-</td><td>1</td><td>Print S</td><td>printer</td><td>keep</td><td>no</td><td>K34</td><td>implemented</td><td>op-32</td></tr>
 <tr><td>33</td><td>Ноп33</td><td>NOP33</td><td>-</td><td>1</td><td>Idle for one tact</td><td>-</td><td>keep</td><td>no</td><td>K33</td><td>idle</td><td>op-33</td></tr>
 <tr><td>34</td><td>Ин</td><td>FEED</td><td>-</td><td>1</td><td>Advance printer line</td><td>printer</td><td>keep</td><td>no</td><td>K33</td><td>implemented</td><td>op-34</td></tr>

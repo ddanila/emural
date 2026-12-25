@@ -299,7 +299,7 @@ public:
 	/**
 	 * @brief Интерфейс внешнего накопителя
 	 */
-	enum class TapeError { None, Unavailable, MissingZone, Malformed, ShortZone, OddEnd, Interlock };
+	enum class TapeError { None, Unavailable, MissingZone, Malformed, ShortZone, OddEnd, Interlock, ReadOnly, TooLong };
 
     class IExtMemoryDevice
 	{
@@ -327,8 +327,16 @@ public:
     {
         std::map<unsigned, std::vector<unsigned>> zones;
         unsigned selected = 0, cursor = 0;
-        bool ready = false;
+        bool ready = false, writable = false, dirty = false;
     public:
+        void blank() { zones.clear(); ready = dirty = false; writable = true; }
+        void setWritable(bool on) { writable = on; }
+        bool canWrite() const { return writable; }
+        bool modified() const { return dirty; }
+        void markSaved() { dirty = false; }
+        std::size_t count() const { return zones.size(); }
+        TapeError replaceZone(unsigned key, const std::vector<unsigned> &data);
+        bool save(std::ostream&) const;
         TapeError load(std::istream&);
         TapeError searchZone(unsigned) override;
         TapeError readWord(Word_t&) override;

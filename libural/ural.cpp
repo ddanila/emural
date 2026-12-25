@@ -17,6 +17,7 @@
  */
 
 #include <cstdlib>
+#include <iomanip>
 #include <string>
 #include <istream>
 #include <cassert>
@@ -266,8 +267,35 @@ URAL::TapeError URAL::MagneticTape::load(std::istream &input)
     }
     if (!input.eof() || input.bad() || !data || data->empty()) return TapeError::Malformed;
     zones.swap(parsed);
+    writable = dirty = false;
     ready = false;
     return TapeError::None;
+}
+
+URAL::TapeError URAL::MagneticTape::replaceZone(unsigned key, const std::vector<unsigned> &data)
+{
+    if (!writable) return TapeError::ReadOnly;
+    if ((key & ~01177u) || data.empty() || data.size() > 2048) return TapeError::Malformed;
+    for (auto half : data) if (half > 0777777) return TapeError::Malformed;
+    zones[key] = data;
+    ready = false;
+    dirty = true;
+    return TapeError::None;
+}
+
+bool URAL::MagneticTape::save(std::ostream &out) const
+{
+    if (zones.empty()) return false;
+    out << std::oct << std::setfill('0');
+    for (const auto &entry : zones) {
+        out << "zone " << std::setw(4) << entry.first << '\n';
+        const auto &data = entry.second;
+        for (size_t i = 0; i < data.size(); ++i) {
+            out << std::setw(6) << data[i];
+            if (i % 2 || i+1 == data.size()) out << '\n';
+        }
+    }
+    return out.good();
 }
 
 URAL::TapeError URAL::MagneticTape::searchZone(unsigned key)

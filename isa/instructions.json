@@ -443,8 +443,8 @@
       "K32",
       "K34"
     ],
-    "description": "Read a punched or magnetic zone via two continuation words",
-    "status": "input only",
+    "description": "Read punched (01) or magnetic (02) data, or record a magnetic zone (03)",
+    "status": "logical media",
     "test": "op-31"
   },
   {

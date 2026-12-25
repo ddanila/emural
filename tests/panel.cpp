@@ -1,6 +1,7 @@
 // Drive the same widgets and timer connections as the interactive binary.
 #include <QApplication>
 #include <QTest>
+#include <QTemporaryDir>
 #include <QTextEdit>
 #include <fstream>
 #include <iostream>
@@ -136,5 +137,59 @@ int main(int argc, char **argv)
     click(p,"singleStepButton");
     REQUIRE(c.snapshot().original==0420111 && c.snapshot().command==0420100);
     REQUIRE(m.drum.findChild<QLabel*>("commandPreview")->text().contains("420111 → 420100"));
+    QTemporaryDir folder;
+    REQUIRE(folder.isValid());
+    auto path = folder.filePath("test.umt");
+    auto &drive = m.magnetic;
+    click(p,"resetButton");
+    click(drive,"blankTape");
+    REQUIRE(m.medium.canWrite());
+    c.drum[010].data = 0314100031173ULL;
+    c.drum[011].data = 0004100370000ULL;
+    c.drum[040].data = 0123456654321ULL;
+    c.position(020);
+    click(p,"checkBox_2");
+    click(p,"checkBox_3");
+    click(p,"startButton");
+    REQUIRE(QTest::qWaitFor([&]{return c.snapshot().tapeError==URAL::TapeError::Interlock;},1000));
+    REQUIRE(c.snapshot().direction==URAL::CPU::Direction::Record && c.snapshot().head==1);
+    REQUIRE(drive.findChild<QLabel*>("magneticStatus")->text().contains("1173"));
+    click(p,"checkBox_2");
+    REQUIRE(QTest::qWaitFor([&]{return c.snapshot().tapeError==URAL::TapeError::ReadOnly;},1000));
+    REQUIRE(!m.medium.modified());
+    click(p,"checkBox_3");
+    click(p,"startButton");
+    REQUIRE(QTest::qWaitFor([&]{return c.snapshot().reason==Stop::Halt;},1000));
+    REQUIRE(m.medium.modified() && !drive.saveFile(folder.path()) && m.medium.modified());
+    REQUIRE(drive.saveFile(path) && !m.medium.modified());
+    click(drive,"ejectTape");
+    REQUIRE(drive.mount(path) && !m.medium.canWrite());
+    auto protection = drive.findChild<QCheckBox*>("mediaProtect");
+    REQUIRE(protection->isChecked());
+    protection->click();
+    REQUIRE(m.medium.canWrite());
+    protection->click();
+    REQUIRE(!m.medium.canWrite());
+    c.drum[010].halfWords.least = 021173;
+    c.drum[040].data = 0;
+    c.position(020);
+    click(p,"startButton");
+    REQUIRE(QTest::qWaitFor([&]{return c.snapshot().reason==Stop::Halt;},1000));
+    REQUIRE(c.drum[040].data==0123456654321ULL);
+    REQUIRE(drive.unload());
+    // Use this same console and drives at full speed for the long M262 job.
+    c.clearDrum();
+    REQUIRE(drive.mount("library/media/runnable.umt"));
+    std::ifstream deck("library/media/loader.upt");
+    REQUIRE(m.drive.tape().load(deck)==URAL::TapeError::None);
+    c.initialStart();
+    for (unsigned next : {06u,03721u,03732u}) {
+        c.start();
+        for (int i=0; i<15000 && c.tact(); ++i) {}
+        REQUIRE(c.snapshot().reason==Stop::Halt && c.snapshot().pc==next);
+        if (next==03721) REQUIRE(c.snapshot().reg==0);
+    }
+    REQUIRE(c.snapshot().reg==0523767333650ULL);
+    std::cout << "Qt magnetic interlock, recording and playback passed\n";
     std::cout << "Panel, printer and timed loader passed\n";
 }
