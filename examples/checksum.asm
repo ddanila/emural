@@ -15,5 +15,5 @@ bad: HALT @actual
 .word 200000000000
 .word 200000000000
 .word 000000000007
-expected: .word 000000000007
+expected: .word 400000000007
 actual: .word 0

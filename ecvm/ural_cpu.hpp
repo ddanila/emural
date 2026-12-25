@@ -52,7 +52,7 @@ public:
     void skip() { if (phase == Phase::Ready) setCommand(0); }
     void setCommand(unsigned bits) { original = _RGK.data = bits & 0777777; }
     void position(unsigned address) { fetch(address); }
-    void enter(Word_t word) { _RGAU = word; S.value = word.dPrec; }
+    void enter(Word_t word) { _RGAU = word; S.value = word.dPrec; guard = -1; }
     void printAdder();
     void printCommand();
     void setPrintMode(PrintMode mode) { printMode = mode; }
@@ -103,6 +103,9 @@ private:
     bool transferring() const { return phase >= Phase::Select && phase <= Phase::Transfer; }
     int exponent = 0;
     void normalize();
+    // A freshly loaded fraction has six copies of its sign below bit 1.
+    int guard = -1;
+    void add(AdderWord rhs);
     void advance();
     void fetch(unsigned address, int modifier = 0);
     void finish(unsigned next, bool excess = false, int modifier = 0);

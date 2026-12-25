@@ -471,6 +471,27 @@ int main() {
     check("T70 checksum inhibits overflow","2 0 1",octals(norm.c.regSCHK(),norm.c.phi(),norm.c.S.value.sign()));
     norm.run(2);
     check("normalize excess","377777777777 1000000",octals(norm.c.drum[041].data,norm.c.snapshot().reg));
+    Rig wide;
+    wide.c.drum[040].data = sign/2;
+    wide.put(0,0264100);
+    wide.put(1,0164102);
+    wide.c.setRepeat(true);
+    wide.at(0,0264100);
+    wide.run(8); // 4 units wrap into the lowest extra position.
+    check("T35 carry enters guard","0 0",octals(wide.c.snapshot().accumulator,wide.c.phi()));
+    wide.run(8*63);
+    check("T35 carry leaves guard","1",octals(wide.c.snapshot().accumulator));
+    wide.c.reset();
+    wide.c.setRepeat(false);
+    wide.c.enter(Word(sign/2));
+    wide.at(0,0264100);
+    wide.run(2);
+    check("T168 store 01","400000000000",octals(wide.c.drum[041].data));
+    wide.c.enter(Word(-int64_t(sign/2)));
+    wide.c.drum[040].data = sign | (sign/2);
+    wide.at(0,0264100);
+    wide.run(2);
+    check("T168 store 10","0",octals(wide.c.drum[041].data));
     cerr << passed << " passed, " << failures << " unexpected\n";
     return failures != 0;
 }

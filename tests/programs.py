@@ -41,7 +41,7 @@ def examples():
     short = [f'{i:06o}000000' for i in range(1,11)]
     expected = dict(sequential=short, wrap=short, odd=short[1::2], even=short[::2],
                     pairs=[f'{i:06o}{i+1:06o}' for i in range(1,11,2)],
-                    nested=short[:2]*3, modify=['400001000000'], checksum=['000000000007'],
+                    nested=short[:2]*3, modify=['400001000000'], checksum=['400000000007'],
                     logic=['400000000201','002000000001','400042000000','200000000000',''])
     for name, output in expected.items():
         src = Path('examples')/(name+'.asm')
@@ -57,9 +57,9 @@ def examples():
             result, _ = run(path)
             assert result['printer'] == output and not result['phi'], (path, name, result)
         print(name, 'passed from drum and tape')
-    corrupt = Path('examples/checksum.asm').read_text().replace('expected: .word 000000000007','expected: .word 0')
+    corrupt = Path('examples/checksum.asm').read_text().replace('expected: .word 400000000007','expected: .word 0')
     result, _ = program(corrupt)
-    assert result['printer'] == [] and result['R'] == '000000000007' and result['pc']=='0034'
+    assert result['printer'] == [] and result['R'] == '400000000007' and result['pc']=='0034'
     assert run('tests/loader.upt')[0]['pc'] == '0012'
     assert ural.read_tape(Path('tests/loader.upt').read_text(), 3, 0o11)[1][0o11] == 0o370000
 

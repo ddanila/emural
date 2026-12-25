@@ -15,7 +15,7 @@ A full word occupies two successive lines.
 | [Wrap](wrap.asm) · [listing](wrap.lst) | M134 | Initialize 0000 and 0001 in the program, then read 3770–3777 and 0000–0001 in separate loops. The output matches Sequential. |
 | [Nested](nested.asm) · [listing](nested.lst) | M135–137 | Save and restore F around an inner loop. Print 1 and 2 three times. |
 | [Modify](modify.asm) · [listing](modify.lst) | M129 | 502360 changes 544130 to 441550 on fetch. The absolute difference prints as 400001000000. |
-| [Checksum](checksum.asm) · [listing](checksum.lst) | M137–138, T70, T128 | Carry past the normal fraction without raising φ. Store, reload and compare. Success prints 000000000007. Change the expected value to zero to take the silent failure branch and halt with R equal to 7. |
+| [Checksum](checksum.asm) · [listing](checksum.lst) | M137–138, T70, T128 | Carry past the normal fraction without raising φ. Store, reload and compare. Success prints 400000000007. Change the expected value to zero to take the silent failure branch and halt with R equal to 400000000007. |
 | [Logic](logic.asm) · [listing](logic.lst) | M125–128, K26–28, T65 | Mask, insert and sign bits, shift right seven, normalize the smallest positive fraction. Print 400000000201, 002000000001, 400042000000, 200000000000 and a line feed. |
 
 ## Building and inspecting programs

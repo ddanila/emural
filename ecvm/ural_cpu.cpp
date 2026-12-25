@@ -55,6 +55,7 @@ void URAL::CPU::reset()
     reason = Stop::Manual;
     error = TapeError::None;
     division = {};
+    guard = -1;
     exponent = 0;
     ticks = 0;
 }
@@ -155,6 +156,24 @@ void URAL::CPU::finish(unsigned next, bool excess, int modifier)
     if (!hold) fetch(repeat ? pc : next, modifier);
     else if (!repeat) setRegSCHK(next);
     if (reason == Stop::None && breakpoint == (04000 | pc)) reason = Stop::Address;
+}
+
+void URAL::CPU::add(AdderWord rhs)
+{
+    // T35, T70, T127–128. Carry goes into the lowest of six extra
+    // positions. Repeated additions can wrap the entire 37-bit field.
+    constexpr uint64_t mask = (1ULL << 43) - 1;
+    auto extend = [](AdderWord x) {
+        uint64_t bits = (x.sign() << 35) | x.magnitude();
+        return (bits << 6) | ((x.sign() & 2) ? 077 : 0);
+    };
+    uint64_t lhs = extend(S.value);
+    if (guard >= 0) lhs = (lhs & ~63ULL) | guard;
+    uint64_t sum = lhs + extend(rhs);
+    sum = (sum & mask) + (sum >> 43);
+    guard = sum & 077;
+    S.value.setMagnitude(sum >> 6);
+    S.value.setSign(sum >> 41);
 }
 
 void URAL::CPU::multiply(Word_t rhs)
@@ -330,13 +349,16 @@ void URAL::CPU::advance()
     const unsigned a = _RGK.command.address;
     unsigned next = pc + 1;
     bool arithmetic = false;
+    // Other operations replacing S establish fresh sign extension.
+    if (decoder == 02 || (decoder >= 04 && decoder <= 015) ||
+        decoder == 020 || decoder == 037) guard = -1;
     switch (decoder) {
     case 00: case 027: case 033: case 035: case 036: break; // K33
     case 01: case 02: case 03: case 04:
         _RGAU = operand();
-        if (decoder == 01) S.value += _RGAU.dPrec;
+        if (decoder == 01) add(_RGAU.dPrec);
         if (decoder == 02) S.value = _RGAU.dPrec;
-        if (decoder == 03) S.value -= _RGAU.dPrec;
+        if (decoder == 03) add(-AdderWord(_RGAU.dPrec));
         if (decoder == 04) S.value = abs(S.value) - abs(_RGAU.dPrec);
         arithmetic = true;
         break;
@@ -381,6 +403,9 @@ void URAL::CPU::advance()
         }
         Word_t word;
         word.dPrec = S.value;
+        // T68, T168, T171. The sign latch controls inversion of
+        // the fraction, but the overflow position goes directly to bit 36.
+        word.dPrec.setSign(S.value.sign() & 1);
         store(a, word, _RGK.command.addrLength);
         negative = S.value.sign() >> 1;
         break;
@@ -415,10 +440,8 @@ void URAL::CPU::advance()
         counter = ~_RGK.data & 07777;
         break;
     case 026:
-        // T70, T128. Sign extension through six empty guard positions
-        // reduces to the same end-around sum as 01. Inhibit φ only.
         _RGAU = operand();
-        S.value += _RGAU.dPrec;
+        add(_RGAU.dPrec); // Same as 01 with φ inhibited.
         negative = S.value.sign() >> 1;
         break;
     case 030: {
