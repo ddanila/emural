@@ -37,3 +37,21 @@ The names NOP and Ноп are editorial. K33 calls these codes unused.
   carry through six extra positions, with φ generation inhibited.
   Store then reload before comparison to duplicate the sign.
   M139–141 supply the three-line group format and inclusive endpoints.
+
+## Register and trace conventions
+
+K26–27 assign the memory operand to R on 10 and 12–14. The emulator
+uses the shifted bits in both R and S on 11. Shifting by at least 36
+leaves zero. For 14 the emulator follows T60's mismatch rule. The tiny
+ω relation on K27 is hard to distinguish. For 15, tact one exposes the
+normalized S with the PC held. Tact two writes memory and loads the
+exponent into S and R. The intermediate values are a tact-level model.
+For 26 the six low positions begin sign-filled, so end-around carry
+followed by discarding them gives the same retained bits as 01.
+
+F holds the complemented 12-bit count, including the stride bit.
+The emulator applies 30 before indexing the selected command. A group
+continuation, a manual command and a listing bypass automatic indexing.
+The model preserves a separate active state since even an all-zero F
+can occur inside a nonterminating stride-two loop. See the
+[examples](../examples/README.md) for runnable checks.

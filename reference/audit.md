@@ -7,8 +7,8 @@ passing checks.** The [engineering reference](manuals.md) and
 implementation decisions. T and Z refer to the [register](scans.csv).
 M denotes supplementary Smolnikov scans.
 
-Run `./tests/manual.sh` for the register, fixture comparison and 74
-headless checks. Every mismatch fails the run. Run `./tests/qt.sh` for
+Run `./tests/manual.sh` for the register, fixture comparison and 95
+headless checks plus the program suite. Every mismatch fails the run. Run `./tests/qt.sh` for
 a Qt 6 build and panel test. Neither command needs the books, network
 or OCR models. For local edition checks use `python3 reference/check.py --local`.
 The [CI jobs](../.github/workflows/regression.yml) run the CPU with GCC
@@ -86,9 +86,17 @@ half. The reset inhibit approximates retention of the command register.
 Initial reset is a deterministic emulator reset and also clears S and R.
 The drum editor is a separate debugging interface.
 
-**Remaining work.** Operations 10–15, 24–26, indexed addressing,
-magnetic tape, output punching, power and maintenance circuitry, the
-division service selector and complete lamp coverage remain open.
-Unsupported instructions stop with a diagnostic. Check T36's ambiguous
+**Programming coverage.** The [program suite](../tests/programs.py)
+observes all 32 decoder positions in production CPU traces. Five codes
+idle for one tact (K33). Group 31 supports punched input only. Coverage
+means a slot executed at least once. See the [catalogue](../isa/card.md)
+and [evidence](isa.md) for individual semantics. Tests exercise nine
+programs through both load paths, round-trip a random full drum and
+compare 448 cases against Python integer calculations. The Qt test
+loads an assembled image and checks the first indexed selection.
+
+**Remaining work.** Magnetic tape, output punching, power and maintenance
+circuitry, the division service selector and complete lamp coverage
+remain open. Check T36's ambiguous
 memory sign, T164–169's missing p. 149 and the M99/Z8 disagreement on
 the initial listing offset before expanding fidelity.

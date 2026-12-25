@@ -18,7 +18,7 @@ input, magnetic tape provides backing storage, and the arithmetic unit
   nine-bit rows, high part first. A full number occupies four rows in
   four zones of 512 rows. The low 12 bits of a command feed the operand
   address block. Bits 13–17 select the operation. T6 excludes bit 18
-  from that decode. Its effect needs separate evidence.
+  from that decode. M129–134 explain indexing via bit 18. See the [instruction notes](isa.md).
 * T7–11, table 7.2. The command and operand paths overlap. An operation
   can execute while the next command is being selected. In the table
   the counter passes through 0100, 0101, 0102, 0103, 0104, 0200,
@@ -64,12 +64,16 @@ The operation defines ω. In particular, negative overflow can produce
 | 05 Ум1, 06 Ум2 | Accumulate R × memory into S, or replace S with S × memory. 06 clears φ. | T41–43, T45–46 |
 | 07 Дл | Divide S by memory. A dividend larger in magnitude than the divisor raises φ. Negative result sets ω. | T46–48, T50–51 |
 | 10 Фз | Replace the sign of S with the memory sign. Negative sets ω. | T52 |
-| 11 Сд | Logical shift of R including sign, result in S. Count from S bits 19–35, positive left, negative right. Zero result sets ω. No rounding. | T52, T54–55 |
+| 11 Сд | Logical shift of R including sign, result in S. Count from S bits 19–24, positive left, negative right. Zero result sets ω. No rounding. | T52, T54–55, M125, K26 |
 | 12 Вд, 13 Фр | Direct-code AND and inclusive OR including sign. All-zero result sets ω. | T55, T58, T60 |
 | 14 Ср | Bitwise mismatch including sign (XOR). Any mismatch sets ω. | T60 |
-| 15 Нр | Normalize in two tacts. Store the shifted value and put signed count in S with unit at bit 19. Right one on overflow (+1), otherwise left 0–35 places (negative count for left). | T60, T63–65, T164 |
+| 15 Нр | Normalize in two tacts. Store the shifted value and put signed count in S and R with unit at bit 19. Right one on overflow (+1), otherwise shift left until normalized. Either zero sets ω. A zero shift returns −0. | T60, T63–65, T164, K28 |
 | 16 Пб, 17 Пр | Store S without destroying it, or load R without changing S. Loading either zero sets ω. | T68–69 |
 | 20 Пск | Load the address constant into S. Bit 12 supplies sign, magnitude aligned to bit 19. Negative sets ω. | T69 |
+| 24 Е4, 25 Нц | 25 complements the count into F. When the remaining offset is nonzero, 24 reduces it by the stride and branches. | K30–31, M132–134 |
+| 26 См | Add as in 01 with a new φ event inhibited. | T70, T128, M137–138 |
+| 30 Из | Add a signed half to the next command with end-around carry. | M129–131 |
+| 37 Ос | Load S and R as for 02, set ω from sign and stop. | K33 |
 
 T41–43 and T45. Multiplication processes four groups of nine pulses
 including the sign, leaving 35 magnitude positions. Retain six extra

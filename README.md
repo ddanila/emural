@@ -27,6 +27,26 @@ mkdir -p build/qt
 (cd build/qt && qmake6 ../../emural.pro && make -j3)
 ```
 
+## Write and run a Ural program
+
+```sh
+make
+python3 tools/ural.py asm examples/sequential.asm -o build/loop.mem --tape build/loop.upt
+build/ural-run build/loop.mem
+```
+
+Look for ten printed values and a halt after 32 tacts. In the Qt drum
+window choose **Load drum image…** and select `build/loop.mem`. Loading
+replaces the drum and resets the CPU. Leave panel modes off. Single-step
+once to see F = 7766 and the change from 420111 to 420100. The two
+read-only columns decode the stored halves. To exercise the bootstrap,
+mount `build/loop.upt` and use the initial start controls below.
+
+See the [nine examples and tool guide](examples/README.md), [instruction
+card](isa/card.md) and [evidence notes](reference/isa.md). Open
+`isa/index.html` locally for an offline searchable reference.
+Run `python3 tools/catalog.py` after editing `isa/instructions.json`.
+
 ## Load the demonstration program
 
 1. Open the **Punch tape device** window and use the folder button to
@@ -56,7 +76,9 @@ Use `./build/qt/ecvm/emural --trace build/run.log` to record a session.
 The file is replaced on startup. Each line starts with a decimal tact
 number and event name, followed by octal values. A state row records
 counter, command, decoder, accumulator, arithmetic register, status,
-phase and stop reason. See [CPU types](ecvm/ural_cpu.hpp) for enum order.
+phase, stop reason, original command and F. A selected row gives the
+original command and F before the tact. An execute row gives the PC
+and effective command. See [CPU types](ecvm/ural_cpu.hpp) for enum order.
 Other rows identify execution, drum writes, tape seeks and print events.
 The [audit](reference/audit.md) lists timing approximations, unsupported
 operations and remaining evidence gaps.
