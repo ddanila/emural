@@ -55,6 +55,7 @@ void URAL::CPU::reset()
     reason = Stop::Manual;
     error = TapeError::None;
     division = {};
+    exponent = 0;
     ticks = 0;
 }
 
@@ -68,7 +69,7 @@ uint16_t URAL::CPU::statusRegister() const
     return negative | (overflow << 1) | ((reason != Stop::None) << 8) |
            (repeat << 9) | ((printMode == PRINT_MODE2) << 10) |
            ((printMode == PRINT_MODE1) << 11) | ((decoder == 032) << 13) |
-           ((boot || phase >= Phase::Select) << 14);
+           ((boot || transferring()) << 14);
 }
 
 URAL::CPU::Snapshot URAL::CPU::snapshot() const
@@ -102,7 +103,7 @@ void URAL::CPU::fetch(unsigned address, int modifier)
 {
     pc = address & 03777;
     setCommand(drum[pc / 2][1 + pc % 2].data);
-    if (phase >= Phase::Select || printMode == PRINT_MODE1) return;
+    if (transferring() || printMode == PRINT_MODE1) return;
 
     // M129–134. Add to the whole command, with end-around carry.
     // The high bit of a command is data here, not a numeric sign.
@@ -277,9 +278,42 @@ void URAL::CPU::transfer()
     if (error != TapeError::None) reason = Stop::Tape;
 }
 
+void URAL::CPU::normalize()
+{
+    if (phase == Phase::Ready) {
+        const auto n = scaled(S.value);
+        const bool minus = S.value.sign() & 2;
+        uint64_t fraction = n < 0 ? -n : n;
+        negative = !fraction; // ω tests both zeros here.
+        exponent = 0;
+        if (fraction >= unit) {
+            fraction >>= 1;
+            ++exponent;
+        }
+        while (fraction && fraction < unit/2) {
+            fraction <<= 1;
+            --exponent;
+        }
+        S.value = encode(minus ? -int64_t(fraction) : int64_t(fraction), minus);
+        phase = Phase::Normalize2;
+        return;
+    }
+    if (protect) {
+        reason = Stop::WriteProtected;
+        return;
+    }
+    Word_t word;
+    word.dPrec = S.value;
+    store(_RGK.command.address, word, _RGK.command.addrLength);
+    S.value = encode(exponent * (1LL << 18), true);
+    _RGAU.dPrec = S.value;
+    finish(pc + 1);
+}
+
 void URAL::CPU::advance()
 {
-    if (phase >= Phase::Select) return transfer();
+    if (transferring()) return transfer();
+    if (phase == Phase::Normalize2) return normalize();
     if (phase != Phase::Ready) return divide();
     if (!boot && printMode == PRINT_MODE1) {
         printCommand();
@@ -311,6 +345,35 @@ void URAL::CPU::advance()
         arithmetic = true;
         break;
     case 07: return divide();
+    case 010: {
+        _RGAU = operand();
+        DoubleCell value(S.value);
+        value.setSign(_RGAU.dPrec.sign());
+        S.value = value;
+        negative = value.sign();
+        break;
+    }
+    case 011: {
+        const DoubleCell count(S.value);
+        const unsigned n = (count.magnitude() >> 18) & 077;
+        const uint64_t bits = _RGAU.data;
+        _RGAU.data = n >= 36 ? 0 : count.sign() ? bits >> n : (bits << n) & (2*unit-1);
+        S.value = _RGAU.dPrec;
+        negative = !_RGAU.data;
+        break;
+    }
+    case 012: case 013: case 014: {
+        _RGAU = operand();
+        Word_t bits;
+        bits.dPrec = S.value;
+        if (decoder == 012) bits.data &= _RGAU.data;
+        if (decoder == 013) bits.data |= _RGAU.data;
+        if (decoder == 014) bits.data ^= _RGAU.data;
+        S.value = bits.dPrec;
+        negative = decoder == 014 ? bits.data != 0 : bits.data == 0;
+        break;
+    }
+    case 015: return normalize();
     case 016: {
         if (protect) {
             reason = Stop::WriteProtected;
@@ -350,6 +413,13 @@ void URAL::CPU::advance()
     case 025:
         loopActive = true;
         counter = ~_RGK.data & 07777;
+        break;
+    case 026:
+        // T70, T128. Sign extension through six empty guard positions
+        // reduces to the same end-around sum as 01. Inhibit φ only.
+        _RGAU = operand();
+        S.value += _RGAU.dPrec;
+        negative = S.value.sign() >> 1;
         break;
     case 030: {
         const auto half = drum[a / 2][1 + a % 2];
@@ -414,7 +484,7 @@ bool URAL::CPU::tact()
 
 void URAL::CPU::singleStep()
 {
-    if (boot || phase >= Phase::Select || (phase == Phase::Ready && printMode != PRINT_MODE1 && _RGK.command.opCode == 031)) {
+    if (boot || transferring() || (phase == Phase::Ready && printMode != PRINT_MODE1 && _RGK.command.opCode == 031)) {
         reason = Stop::GroupStep;
         return;
     }

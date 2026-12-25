@@ -424,6 +424,53 @@ int main() {
     loop.at(0,0300010);
     loop.run(2);
     check("M120 chained modifiers","200001",octals(loop.c._RGK.data));
+    Rig logic;
+    logic.c.drum[040].data=0400000000000ULL;
+    logic.put(1,0134100);
+    logic.put(2,0124100);
+    logic.put(3,0144100);
+    logic.at(0,0104100);
+    for (unsigned op : {010,013,012,014}) {
+        logic.run(1);
+        check("signed zero " + octals(op),octals(op==014 ? 0 : (1ULL<<37)-1,op==010),
+              octals(logic.c.snapshot().accumulator,logic.c.omega()));
+    }
+    logic.at(0,0144100);
+    logic.run(1);
+    check("T60 mismatch","1",octals(logic.c.omega()));
+    logic.at(0,0154102);
+    logic.run(2);
+    check("T65 negative zero","400000000000 400000000000 1",
+          octals(logic.c.drum[041].data,logic.c.snapshot().reg,logic.c.omega()));
+
+    Rig norm;
+    norm.c.S.value.setMagnitude(1);
+    norm.at(0,0154100);
+    norm.run(1);
+    check("T65 first tact",octals(0,1ULL<<34,0),octals(norm.c.regSCHK(),
+          norm.c.snapshot().accumulator,norm.c.drum[040].data));
+    norm.c.setWriteProtect(true);
+    norm.run(1);
+    check("protected fraction","1 0",octals(norm.c.snapshot().reason==URAL::CPU::Stop::WriteProtected,
+          norm.c.drum[040].data));
+    norm.c.setWriteProtect(false);
+    norm.c.start();
+    norm.run(1);
+    check("K28 fraction and exponent","200000000000 400042000000 0 1",
+          octals(norm.c.drum[040].data,norm.c.snapshot().reg,norm.c.omega(),norm.c.regSCHK()));
+    norm.at(0,0204107);
+    norm.put(1,0110000);
+    norm.run(2);
+    check("M125 right seven",octals(0400042000000ULL>>7),octals(norm.c.snapshot().reg));
+    norm.c.reset();
+    norm.c.drum[040].data=0377777777777ULL;
+    norm.put(1,0264100);
+    norm.put(2,0154102);
+    norm.at(0,0024100);
+    norm.run(2);
+    check("T70 checksum inhibits overflow","2 0 1",octals(norm.c.regSCHK(),norm.c.phi(),norm.c.S.value.sign()));
+    norm.run(2);
+    check("normalize excess","377777777777 1000000",octals(norm.c.drum[041].data,norm.c.snapshot().reg));
     cerr << passed << " passed, " << failures << " unexpected\n";
     return failures != 0;
 }

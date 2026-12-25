@@ -27,7 +27,7 @@
 class URAL::CPU
 {
 public:
-    enum class Phase { Ready, Divide2, Divide3, Divide4, Select, Search, Transfer };
+    enum class Phase { Ready, Divide2, Divide3, Divide4, Select, Search, Transfer, Normalize2 };
     enum class Stop { None, Manual, Step, Address, Overflow, Halt, Tape,
                       InvalidCommand, GroupStep, WriteProtected };
     struct Snapshot {
@@ -100,6 +100,9 @@ private:
         bool minus = false, excess = false;
     } division;
 
+    bool transferring() const { return phase >= Phase::Select && phase <= Phase::Transfer; }
+    int exponent = 0;
+    void normalize();
     void advance();
     void fetch(unsigned address, int modifier = 0);
     void finish(unsigned next, bool excess = false, int modifier = 0);

@@ -141,7 +141,7 @@
       "K26"
     ],
     "description": "Replace S sign with memory sign",
-    "status": "planned",
+    "status": "implemented",
     "test": "op-10"
   },
   {
@@ -159,7 +159,7 @@
       "K26"
     ],
     "description": "Shift R including sign by S bits 19–24 into S",
-    "status": "planned",
+    "status": "implemented",
     "test": "op-11"
   },
   {
@@ -176,7 +176,7 @@
       "K27"
     ],
     "description": "Intersect direct-code bits",
-    "status": "planned",
+    "status": "implemented",
     "test": "op-12"
   },
   {
@@ -193,7 +193,7 @@
       "K27"
     ],
     "description": "Combine direct-code bits by inclusive OR",
-    "status": "planned",
+    "status": "implemented",
     "test": "op-13"
   },
   {
@@ -210,7 +210,7 @@
       "K27"
     ],
     "description": "Compare direct-code bits including sign",
-    "status": "planned",
+    "status": "implemented",
     "test": "op-14"
   },
   {
@@ -227,7 +227,7 @@
       "K28"
     ],
     "description": "Store normalized fraction and return signed exponent",
-    "status": "planned",
+    "status": "implemented",
     "test": "op-15"
   },
   {
@@ -375,7 +375,7 @@
       "K31"
     ],
     "description": "Checksum addition without overflow event",
-    "status": "planned",
+    "status": "implemented",
     "test": "op-26"
   },
   {
