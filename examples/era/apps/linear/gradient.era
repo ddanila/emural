@@ -1,0 +1,27 @@
+# M12. Combine all constraints except the first violated row.
+0000 -> idx.
+looprow: 0001 + 'idx -> current.
+if 'current != 'first then combine.
+goto advance.
+combine:
+@row
+'('residual + 'idx) -> value.
+float
+'F * 'F + ('value * 'value) -> rad.
+fixed
+call 'rad 1050 3736.
+-> root.
+if 'root abs!= 'empty then nonzero.
+goto stationary.
+nonzero: float
+'root - 'F -> left.
+'root - 'value -> right.
+'root + 'root -> twice.
+@grad
+'F + 'value - 'root * 'half -> F.
+fixed
+advance: 0002 + 'idx -> idx.
+if 'idx <= 'last then looprow.
+overlay move
+stationary: 0004 -> status.
+halt.

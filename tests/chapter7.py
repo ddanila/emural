@@ -74,7 +74,20 @@ def weights():
     print("Y244–246 full and triangular weights passed")
 
 
+def linear():
+    for key in ("bounded", "three", "boundary", "early", "infeasible"):
+        r = run("linear", data("linear", key))
+        ref = r["reference"]
+        assert ref["feasible"] == (key != "infeasible")
+        assert ref["within_epsilon"] == (key not in {"early", "infeasible"})
+        assert r["status"] == (3 if key == "infeasible" else 1)
+    print(
+        "Y246–253 gradients, feasible incumbents, early stop and infeasibility passed"
+    )
+
+
 if __name__ == "__main__":
     overlays()
     if "--overlays" not in sys.argv:
         weights()
+        linear()

@@ -8,6 +8,7 @@ import era_float as fp
 ROOT = Path(__file__).resolve().parents[1] / "examples/era/apps"
 DEFAULT = {
     "weights": "general",
+    "linear": "bounded",
     "lookup": "grid",
     "sigma": "table",
     "production": "chain",
