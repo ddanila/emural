@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Ural-1 programmer’s reference</title>
+<style>body{font:16px/1.45 system-ui;color:#162739;margin:3%}table{border-collapse:collapse}
+th,td{padding:.4em;text-align:left;border-bottom:1px solid #ccd}th{background:#e2eef7}
+tr:nth-child(even){background:#f5f8fa}input{font:inherit;padding:.3em}
+@media print{input,label{display:none}body{font-size:9pt;margin:0}}</style>
+<h1>Ural-1 programmer’s reference</h1>
+<p>Octal notation. Bit 18 selects indexing (−), bits 17–13 select the operation,
+bits 12–1 hold the operand. Drum addresses 0000–3777 select halves.
+Add 4000 for a full word at an even address. One nominal tact takes 10 ms.</p>
+<p>S is the modified ones’ complement accumulator, R the sign-magnitude register,
+M memory, F the loop counter and IR the instruction register. PC normally advances.
+ω controls 21. φ marks a new overflow event independently of the indicator.
++zero tests all bits, ±zero ignores sign. Direct-code logic includes the sign.</p>
+<p>25 n selects n+1 iterations for stride one. For stride two use 4000 plus twice
+the number of repeats after the first. Prefix a command with − to subtract the
+remaining offset from the whole command. 24 branches back while the offset was
+nonzero. 30 changes only the next fetched command. Group 31 uses 01 zone and
+00 end as continuation words.</p>
+<p>T, K and M denote one-based technical description, Krinitsky and Smolnikov scans.
+See <a href="../reference/isa.md">evidence and discrepancies</a>.</p>
+<label>Find <input type="search" id="query"></label>
+<table><thead><tr><th>Op</th><th>Russian</th><th>Alias</th><th>Operand</th><th>Tacts</th><th>Operation</th><th>Writes</th><th>ω</th><th>φ</th><th>Sources</th><th>Status</th><th>Test</th></tr></thead>
+<tbody>
+<tr><td>00</td><td>Ноп</td><td>NOP</td><td>-</td><td>1</td><td>Idle for one tact</td><td>-</td><td>keep</td><td>no</td><td>K33</td><td>implemented</td><td>op-00</td></tr>
+<tr><td>01</td><td>Сл1</td><td>ADD</td><td>cell</td><td>1</td><td>Add memory to S</td><td>SR</td><td>sign</td><td>possible</td><td>K24</td><td>implemented</td><td>op-01</td></tr>
+<tr><td>02</td><td>Сл2</td><td>LOAD</td><td>cell</td><td>1</td><td>Replace S with memory</td><td>SR</td><td>sign</td><td>no</td><td>K24</td><td>implemented</td><td>op-02</td></tr>
+<tr><td>03</td><td>Вч1</td><td>SUB</td><td>cell</td><td>1</td><td>Subtract memory from S</td><td>SR</td><td>sign</td><td>possible</td><td>K24</td><td>implemented</td><td>op-03</td></tr>
+<tr><td>04</td><td>Вч2</td><td>DIFF</td><td>cell</td><td>1</td><td>Subtract magnitudes</td><td>SR</td><td>sign</td><td>no</td><td>K25</td><td>implemented</td><td>op-04</td></tr>
+<tr><td>05</td><td>Ум1</td><td>MAC</td><td>cell</td><td>1</td><td>Add R times memory to S and clear R</td><td>SR</td><td>sign</td><td>possible</td><td>K25</td><td>implemented</td><td>op-05</td></tr>
+<tr><td>06</td><td>Ум2</td><td>MUL</td><td>cell</td><td>1</td><td>Multiply S by memory and clear R</td><td>SR</td><td>sign</td><td>no</td><td>K25</td><td>implemented</td><td>op-06</td></tr>
+<tr><td>07</td><td>Дл</td><td>DIV</td><td>cell</td><td>4</td><td>Divide S by memory and clear R</td><td>SR</td><td>sign</td><td>possible</td><td>K26</td><td>implemented</td><td>op-07</td></tr>
+<tr><td>10</td><td>Фз</td><td>SIGN</td><td>cell</td><td>1</td><td>Replace S sign with memory sign</td><td>SR</td><td>sign</td><td>no</td><td>T52, K26</td><td>planned</td><td>op-10</td></tr>
+<tr><td>11</td><td>Сд</td><td>SHIFT</td><td>-</td><td>1</td><td>Shift R including sign by S bits 19–24 into S</td><td>SR</td><td>+zero</td><td>no</td><td>T54, M125, K26</td><td>planned</td><td>op-11</td></tr>
+<tr><td>12</td><td>Вд</td><td>AND</td><td>cell</td><td>1</td><td>Intersect direct-code bits</td><td>SR</td><td>+zero</td><td>no</td><td>T55, K27</td><td>planned</td><td>op-12</td></tr>
+<tr><td>13</td><td>Фр</td><td>OR</td><td>cell</td><td>1</td><td>Combine direct-code bits by inclusive OR</td><td>SR</td><td>+zero</td><td>no</td><td>T60, K27</td><td>planned</td><td>op-13</td></tr>
+<tr><td>14</td><td>Ср</td><td>XOR</td><td>cell</td><td>1</td><td>Compare direct-code bits including sign</td><td>SR</td><td>mismatch</td><td>no</td><td>T60, K27</td><td>planned</td><td>op-14</td></tr>
+<tr><td>15</td><td>Нр</td><td>NORM</td><td>cell</td><td>2</td><td>Store normalized fraction and return signed exponent</td><td>SRM</td><td>±zero</td><td>no</td><td>T65, K28</td><td>planned</td><td>op-15</td></tr>
+<tr><td>16</td><td>Пб</td><td>STORE</td><td>cell</td><td>1</td><td>Store S without destroying it</td><td>M</td><td>sign</td><td>no</td><td>K28</td><td>implemented</td><td>op-16</td></tr>
+<tr><td>17</td><td>Пр</td><td>REG</td><td>cell</td><td>1</td><td>Load R without changing S</td><td>R</td><td>±zero</td><td>no</td><td>K29</td><td>implemented</td><td>op-17</td></tr>
+<tr><td>20</td><td>Пск</td><td>CONST</td><td>constant</td><td>1</td><td>Load signed constant at bit 19</td><td>S</td><td>sign</td><td>no</td><td>K29</td><td>implemented</td><td>op-20</td></tr>
+<tr><td>21</td><td>Е1</td><td>JNZ</td><td>address</td><td>1</td><td>Branch when ω is set</td><td>PC</td><td>keep</td><td>no</td><td>K29</td><td>implemented</td><td>op-21</td></tr>
+<tr><td>22</td><td>Е2</td><td>JMP</td><td>address</td><td>1</td><td>Branch unconditionally</td><td>PC</td><td>keep</td><td>no</td><td>K29</td><td>implemented</td><td>op-22</td></tr>
+<tr><td>23</td><td>Е3</td><td>KEY</td><td>key</td><td>1</td><td>Skip successor if selected key is on</td><td>PC</td><td>keep</td><td>no</td><td>M120, K30</td><td>implemented</td><td>op-23</td></tr>
+<tr><td>24</td><td>Е4</td><td>LOOP</td><td>address</td><td>1</td><td>Branch and decrement when count is nonzero</td><td>PC,F</td><td>keep</td><td>no</td><td>M120, K30</td><td>planned</td><td>op-24</td></tr>
+<tr><td>25</td><td>Нц</td><td>BEGIN</td><td>count</td><td>1</td><td>Initialize loop count and stride</td><td>F</td><td>keep</td><td>no</td><td>M130, K31</td><td>planned</td><td>op-25</td></tr>
+<tr><td>26</td><td>См</td><td>SUM</td><td>cell</td><td>1</td><td>Checksum addition without overflow event</td><td>SR</td><td>sign</td><td>no</td><td>T70, K31</td><td>planned</td><td>op-26</td></tr>
+<tr><td>27</td><td>Ноп27</td><td>NOP27</td><td>-</td><td>1</td><td>Idle for one tact</td><td>-</td><td>keep</td><td>no</td><td>K33</td><td>planned</td><td>op-27</td></tr>
+<tr><td>30</td><td>Из</td><td>MOD</td><td>half</td><td>1</td><td>Add signed half to following command</td><td>IR</td><td>keep</td><td>no</td><td>M129, K32</td><td>planned</td><td>op-30</td></tr>
+<tr><td>31</td><td>Гр</td><td>GROUP</td><td>start</td><td>variable</td><td>Transfer a punched zone via two continuation words</td><td>M</td><td>keep</td><td>no</td><td>M139, K32, K34</td><td>punched only</td><td>op-31</td></tr>
+<tr><td>32</td><td>Пч</td><td>PRINT</td><td>-</td><td>1</td><td>Print S</td><td>printer</td><td>keep</td><td>no</td><td>K34</td><td>implemented</td><td>op-32</td></tr>
+<tr><td>33</td><td>Ноп33</td><td>NOP33</td><td>-</td><td>1</td><td>Idle for one tact</td><td>-</td><td>keep</td><td>no</td><td>K33</td><td>planned</td><td>op-33</td></tr>
+<tr><td>34</td><td>Ин</td><td>FEED</td><td>-</td><td>1</td><td>Advance printer line</td><td>printer</td><td>keep</td><td>no</td><td>K33</td><td>implemented</td><td>op-34</td></tr>
+<tr><td>35</td><td>Ноп35</td><td>NOP35</td><td>-</td><td>1</td><td>Idle for one tact</td><td>-</td><td>keep</td><td>no</td><td>K33</td><td>planned</td><td>op-35</td></tr>
+<tr><td>36</td><td>Ноп36</td><td>NOP36</td><td>-</td><td>1</td><td>Idle for one tact</td><td>-</td><td>keep</td><td>no</td><td>K33</td><td>planned</td><td>op-36</td></tr>
+<tr><td>37</td><td>Ос</td><td>HALT</td><td>cell</td><td>1</td><td>Load memory into S and R then stop</td><td>SR,stop</td><td>sign</td><td>no</td><td>K33</td><td>implemented</td><td>op-37</td></tr>
+</tbody></table>
+<script>document.querySelector('input').oninput=function(){
+for(const row of document.querySelectorAll('tbody tr'))
+row.hidden=!row.textContent.toLowerCase().includes(this.value.toLowerCase())}
+</script></html>

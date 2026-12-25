@@ -1,0 +1,528 @@
+[
+  {
+    "op": "00",
+    "ru": "Ноп",
+    "en": "NOP",
+    "operand": "-",
+    "effects": "-",
+    "omega": "keep",
+    "phi": false,
+    "tacts": 1,
+    "sources": [
+      "K33"
+    ],
+    "description": "Idle for one tact",
+    "status": "implemented",
+    "test": "op-00"
+  },
+  {
+    "op": "01",
+    "ru": "Сл1",
+    "en": "ADD",
+    "operand": "cell",
+    "effects": "SR",
+    "omega": "sign",
+    "phi": true,
+    "tacts": 1,
+    "sources": [
+      "K24"
+    ],
+    "description": "Add memory to S",
+    "status": "implemented",
+    "test": "op-01"
+  },
+  {
+    "op": "02",
+    "ru": "Сл2",
+    "en": "LOAD",
+    "operand": "cell",
+    "effects": "SR",
+    "omega": "sign",
+    "phi": false,
+    "tacts": 1,
+    "sources": [
+      "K24"
+    ],
+    "description": "Replace S with memory",
+    "status": "implemented",
+    "test": "op-02"
+  },
+  {
+    "op": "03",
+    "ru": "Вч1",
+    "en": "SUB",
+    "operand": "cell",
+    "effects": "SR",
+    "omega": "sign",
+    "phi": true,
+    "tacts": 1,
+    "sources": [
+      "K24"
+    ],
+    "description": "Subtract memory from S",
+    "status": "implemented",
+    "test": "op-03"
+  },
+  {
+    "op": "04",
+    "ru": "Вч2",
+    "en": "DIFF",
+    "operand": "cell",
+    "effects": "SR",
+    "omega": "sign",
+    "phi": false,
+    "tacts": 1,
+    "sources": [
+      "K25"
+    ],
+    "description": "Subtract magnitudes",
+    "status": "implemented",
+    "test": "op-04"
+  },
+  {
+    "op": "05",
+    "ru": "Ум1",
+    "en": "MAC",
+    "operand": "cell",
+    "effects": "SR",
+    "omega": "sign",
+    "phi": true,
+    "tacts": 1,
+    "sources": [
+      "K25"
+    ],
+    "description": "Add R times memory to S and clear R",
+    "status": "implemented",
+    "test": "op-05"
+  },
+  {
+    "op": "06",
+    "ru": "Ум2",
+    "en": "MUL",
+    "operand": "cell",
+    "effects": "SR",
+    "omega": "sign",
+    "phi": false,
+    "tacts": 1,
+    "sources": [
+      "K25"
+    ],
+    "description": "Multiply S by memory and clear R",
+    "status": "implemented",
+    "test": "op-06"
+  },
+  {
+    "op": "07",
+    "ru": "Дл",
+    "en": "DIV",
+    "operand": "cell",
+    "effects": "SR",
+    "omega": "sign",
+    "phi": true,
+    "tacts": 4,
+    "sources": [
+      "K26"
+    ],
+    "description": "Divide S by memory and clear R",
+    "status": "implemented",
+    "test": "op-07"
+  },
+  {
+    "op": "10",
+    "ru": "Фз",
+    "en": "SIGN",
+    "operand": "cell",
+    "effects": "SR",
+    "omega": "sign",
+    "phi": false,
+    "tacts": 1,
+    "sources": [
+      "T52",
+      "K26"
+    ],
+    "description": "Replace S sign with memory sign",
+    "status": "planned",
+    "test": "op-10"
+  },
+  {
+    "op": "11",
+    "ru": "Сд",
+    "en": "SHIFT",
+    "operand": "-",
+    "effects": "SR",
+    "omega": "+zero",
+    "phi": false,
+    "tacts": 1,
+    "sources": [
+      "T54",
+      "M125",
+      "K26"
+    ],
+    "description": "Shift R including sign by S bits 19–24 into S",
+    "status": "planned",
+    "test": "op-11"
+  },
+  {
+    "op": "12",
+    "ru": "Вд",
+    "en": "AND",
+    "operand": "cell",
+    "effects": "SR",
+    "omega": "+zero",
+    "phi": false,
+    "tacts": 1,
+    "sources": [
+      "T55",
+      "K27"
+    ],
+    "description": "Intersect direct-code bits",
+    "status": "planned",
+    "test": "op-12"
+  },
+  {
+    "op": "13",
+    "ru": "Фр",
+    "en": "OR",
+    "operand": "cell",
+    "effects": "SR",
+    "omega": "+zero",
+    "phi": false,
+    "tacts": 1,
+    "sources": [
+      "T60",
+      "K27"
+    ],
+    "description": "Combine direct-code bits by inclusive OR",
+    "status": "planned",
+    "test": "op-13"
+  },
+  {
+    "op": "14",
+    "ru": "Ср",
+    "en": "XOR",
+    "operand": "cell",
+    "effects": "SR",
+    "omega": "mismatch",
+    "phi": false,
+    "tacts": 1,
+    "sources": [
+      "T60",
+      "K27"
+    ],
+    "description": "Compare direct-code bits including sign",
+    "status": "planned",
+    "test": "op-14"
+  },
+  {
+    "op": "15",
+    "ru": "Нр",
+    "en": "NORM",
+    "operand": "cell",
+    "effects": "SRM",
+    "omega": "±zero",
+    "phi": false,
+    "tacts": 2,
+    "sources": [
+      "T65",
+      "K28"
+    ],
+    "description": "Store normalized fraction and return signed exponent",
+    "status": "planned",
+    "test": "op-15"
+  },
+  {
+    "op": "16",
+    "ru": "Пб",
+    "en": "STORE",
+    "operand": "cell",
+    "effects": "M",
+    "omega": "sign",
+    "phi": false,
+    "tacts": 1,
+    "sources": [
+      "K28"
+    ],
+    "description": "Store S without destroying it",
+    "status": "implemented",
+    "test": "op-16"
+  },
+  {
+    "op": "17",
+    "ru": "Пр",
+    "en": "REG",
+    "operand": "cell",
+    "effects": "R",
+    "omega": "±zero",
+    "phi": false,
+    "tacts": 1,
+    "sources": [
+      "K29"
+    ],
+    "description": "Load R without changing S",
+    "status": "implemented",
+    "test": "op-17"
+  },
+  {
+    "op": "20",
+    "ru": "Пск",
+    "en": "CONST",
+    "operand": "constant",
+    "effects": "S",
+    "omega": "sign",
+    "phi": false,
+    "tacts": 1,
+    "sources": [
+      "K29"
+    ],
+    "description": "Load signed constant at bit 19",
+    "status": "implemented",
+    "test": "op-20"
+  },
+  {
+    "op": "21",
+    "ru": "Е1",
+    "en": "JNZ",
+    "operand": "address",
+    "effects": "PC",
+    "omega": "keep",
+    "phi": false,
+    "tacts": 1,
+    "sources": [
+      "K29"
+    ],
+    "description": "Branch when ω is set",
+    "status": "implemented",
+    "test": "op-21"
+  },
+  {
+    "op": "22",
+    "ru": "Е2",
+    "en": "JMP",
+    "operand": "address",
+    "effects": "PC",
+    "omega": "keep",
+    "phi": false,
+    "tacts": 1,
+    "sources": [
+      "K29"
+    ],
+    "description": "Branch unconditionally",
+    "status": "implemented",
+    "test": "op-22"
+  },
+  {
+    "op": "23",
+    "ru": "Е3",
+    "en": "KEY",
+    "operand": "key",
+    "effects": "PC",
+    "omega": "keep",
+    "phi": false,
+    "tacts": 1,
+    "sources": [
+      "M120",
+      "K30"
+    ],
+    "description": "Skip successor if selected key is on",
+    "status": "implemented",
+    "test": "op-23"
+  },
+  {
+    "op": "24",
+    "ru": "Е4",
+    "en": "LOOP",
+    "operand": "address",
+    "effects": "PC,F",
+    "omega": "keep",
+    "phi": false,
+    "tacts": 1,
+    "sources": [
+      "M120",
+      "K30"
+    ],
+    "description": "Branch and decrement when count is nonzero",
+    "status": "planned",
+    "test": "op-24"
+  },
+  {
+    "op": "25",
+    "ru": "Нц",
+    "en": "BEGIN",
+    "operand": "count",
+    "effects": "F",
+    "omega": "keep",
+    "phi": false,
+    "tacts": 1,
+    "sources": [
+      "M130",
+      "K31"
+    ],
+    "description": "Initialize loop count and stride",
+    "status": "planned",
+    "test": "op-25"
+  },
+  {
+    "op": "26",
+    "ru": "См",
+    "en": "SUM",
+    "operand": "cell",
+    "effects": "SR",
+    "omega": "sign",
+    "phi": false,
+    "tacts": 1,
+    "sources": [
+      "T70",
+      "K31"
+    ],
+    "description": "Checksum addition without overflow event",
+    "status": "planned",
+    "test": "op-26"
+  },
+  {
+    "op": "27",
+    "ru": "Ноп27",
+    "en": "NOP27",
+    "operand": "-",
+    "effects": "-",
+    "omega": "keep",
+    "phi": false,
+    "tacts": 1,
+    "sources": [
+      "K33"
+    ],
+    "description": "Idle for one tact",
+    "status": "planned",
+    "test": "op-27"
+  },
+  {
+    "op": "30",
+    "ru": "Из",
+    "en": "MOD",
+    "operand": "half",
+    "effects": "IR",
+    "omega": "keep",
+    "phi": false,
+    "tacts": 1,
+    "sources": [
+      "M129",
+      "K32"
+    ],
+    "description": "Add signed half to following command",
+    "status": "planned",
+    "test": "op-30"
+  },
+  {
+    "op": "31",
+    "ru": "Гр",
+    "en": "GROUP",
+    "operand": "start",
+    "effects": "M",
+    "omega": "keep",
+    "phi": false,
+    "tacts": "variable",
+    "sources": [
+      "M139",
+      "K32",
+      "K34"
+    ],
+    "description": "Transfer a punched zone via two continuation words",
+    "status": "punched only",
+    "test": "op-31"
+  },
+  {
+    "op": "32",
+    "ru": "Пч",
+    "en": "PRINT",
+    "operand": "-",
+    "effects": "printer",
+    "omega": "keep",
+    "phi": false,
+    "tacts": 1,
+    "sources": [
+      "K34"
+    ],
+    "description": "Print S",
+    "status": "implemented",
+    "test": "op-32"
+  },
+  {
+    "op": "33",
+    "ru": "Ноп33",
+    "en": "NOP33",
+    "operand": "-",
+    "effects": "-",
+    "omega": "keep",
+    "phi": false,
+    "tacts": 1,
+    "sources": [
+      "K33"
+    ],
+    "description": "Idle for one tact",
+    "status": "planned",
+    "test": "op-33"
+  },
+  {
+    "op": "34",
+    "ru": "Ин",
+    "en": "FEED",
+    "operand": "-",
+    "effects": "printer",
+    "omega": "keep",
+    "phi": false,
+    "tacts": 1,
+    "sources": [
+      "K33"
+    ],
+    "description": "Advance printer line",
+    "status": "implemented",
+    "test": "op-34"
+  },
+  {
+    "op": "35",
+    "ru": "Ноп35",
+    "en": "NOP35",
+    "operand": "-",
+    "effects": "-",
+    "omega": "keep",
+    "phi": false,
+    "tacts": 1,
+    "sources": [
+      "K33"
+    ],
+    "description": "Idle for one tact",
+    "status": "planned",
+    "test": "op-35"
+  },
+  {
+    "op": "36",
+    "ru": "Ноп36",
+    "en": "NOP36",
+    "operand": "-",
+    "effects": "-",
+    "omega": "keep",
+    "phi": false,
+    "tacts": 1,
+    "sources": [
+      "K33"
+    ],
+    "description": "Idle for one tact",
+    "status": "planned",
+    "test": "op-36"
+  },
+  {
+    "op": "37",
+    "ru": "Ос",
+    "en": "HALT",
+    "operand": "cell",
+    "effects": "SR,stop",
+    "omega": "sign",
+    "phi": false,
+    "tacts": 1,
+    "sources": [
+      "K33"
+    ],
+    "description": "Load memory into S and R then stop",
+    "status": "implemented",
+    "test": "op-37"
+  }
+]

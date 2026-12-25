@@ -1,0 +1,39 @@
+# Instruction evidence and decisions
+
+The [catalogue](../isa/instructions.json) uses one-based scan IDs bound to
+[edition hashes](SHA256SUMS). K is Krinitsky et al., M is Smolnikov,
+T is the technical description. Only selected material was reviewed.
+The names NOP and Ноп are editorial. K33 calls these codes unused.
+
+* K24–34, table 8.1. K33 is printed p. 259 **before** K34 p. 258.
+  The unused row lists 00, 27, 33, 35, 36 and specifies one idle
+  tact. 37 performs 02 then stops. K30–32 preserve ω across loop
+  control and command modification. K34 distinguishes the still
+  unsupported magnetic directions of 31 from punched input.
+* M115–121 give command fields and operation families. M122–124 give
+  arithmetic usage examples. M125 specifies bits 19–24 for shifts
+  (4107 means right seven), corroborated by K26. M126–128 discuss
+  masking, comparison and unrounded normalization. T53, T56–57,
+  T59, T61–62 and T66–67 are the sideways worked tables. T65 and
+  K28 give the zero case and the transfer of the exponent into S and R.
+  The missing figure near T165 still limits pulse-level reconstruction.
+* M129–131. Treat a negative modifier as ones’ complement, but the
+  following command as an unsigned bit pattern. Subtracting 10 2360
+  from −14 4130 yields −04 1550. Indexing −02 6430 by octal 2364
+  yields −02 4044. M134 explicitly changes −02 0001 to −01 7770
+  when subtracting 0011. The opcode can change. Modification is local
+  to the command register and leaves the drum untouched.
+* M132–134. The arrows in the diagrams point from 24 to the loop body.
+  Only the minus on 02 marks indexing. The one-address example visits
+  0100–0111. The two-address form visits pairs starting at 4100.
+  M134 warns that an odd stride-two offset never terminates. A loop
+  crossing 3777 needs two ranges to avoid opcode corruption.
+* M135–137. Save the single counter via −20 7777 and 16, restore
+  via 30 and 25 7777 (25 3777 for stride one). M137 prints **25 5542**.
+  Its binary sum is **010 101 101 110 100 010**, or **25 5642**.
+  Subtracting 2135 from 7777 also gives 5642, whose 12-bit complement
+  is 2135, the printed restored counter. Use that result in tests.
+* T70, T128, M137–138. Checksum addition uses the 01 path including
+  carry through six extra positions, with φ generation inhibited.
+  Store then reload before comparison to duplicate the sign.
+  M139–141 supply the three-line group format and inclusive endpoints.
