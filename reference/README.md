@@ -91,3 +91,32 @@ python3 examples.py ural ../emural/reference runs/zhdanyuk-3
 This checks the DjVu edition and uses the offline wiki. Follow the
 [model setup](https://github.com/ddanila/manual-ocr/blob/84f4e403cb405871a03f7636e89f5231607643c0/SETUP.md)
 to compare readings on the crop. These trials leave the book PDFs intact.
+
+## Source register
+
+[scans.csv](scans.csv) indexes the physical scans in reading order. T means
+volume 2 (`tu2.djvu`), Z means Zhdanyuk (`zhdanyuk_ural_pult.djvu`).
+The [edition hashes](SHA256SUMS) bind these keys to the local images. Use
+one-based scan numbers in the searchable PDF or DjVu. For example, Z13
+is printed page 12.
+
+The folio column follows the printed sequence, including inferred numbers on
+illustrations. A dash indicates a plate outside that sequence or a page for
+which no number was assigned. F and T in the illustration column mean
+figure and table. A question mark marks a provisional identification by
+sequence. Sections separated by a slash share a page. The queue is the
+original PP-OCR triage flag. A blank flag gives no assurance of accuracy.
+
+Review states apply to content. Unchecked pages have only catalog information.
+Partial means selected claims or passages were checked against the scan.
+Verified is reserved for an entire checked page. Unresolved means a specific
+reading or identification still needs evidence. Keep these distinctions when
+adding excerpts. Check the register with `python3 reference/check.py` from the
+repository root. Add `--local` to verify the scans and OCR report alignment.
+
+**Pagination exception.** T164 (p. 148) refers to figures 8.46, 8.47
+and 8.48. T165 carries 8.46, T166 starts at p. 150, and T169 carries
+8.48. No separate scan has been identified for p. 149 or 8.47. Keep this
+gap open when reconstructing normalization timing. The register follows
+the contents on T240 and Z21. Page numbers on inserts are deliberately
+left unassigned where they would shift later folios.
