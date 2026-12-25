@@ -1,0 +1,64 @@
+# Y243. One-based inclusive bounds lo and hi. Q points to packed K or R.
+goto main.
+Sigma: -> Q.
+'empty -> total.
+0000 -> i.
+'lo -> cursor.
+interval: if 'cursor <= 'hi then scan.
+'total.
+return link
+scan: '(ends + 'i) -> edge.
+if 'cursor <= 'edge then overlap.
+goto advance.
+overlap: 'edge -> right.
+if 'edge <= 'hi then segment.
+'hi -> right.
+segment: 0001 + 'right - 'cursor -> size.
+'('counts + 'size + 'size) -> length.
+'('Q + 'i + 'i) -> value.
+float
+'length * 'value + 'total -> total.
+fixed
+0001 + 'right -> cursor.
+advance: 0001 + 'i -> i.
+goto interval.
+zone
+# Y244. Outer index a, inner index n. Parameters are fixed cells.
+main: 0001 -> a.
+row: 0001 -> n.
+column: 'n + 'a -> lo.
+0062 + 'n -> hi.
+call 'R @Sigma link.
+-> d1.
+0064 + 'n -> lo.
+0062 + 'n + 'a -> hi.
+call 'R @Sigma link.
+-> d2.
+'a -> lo.
+'n + 'a -> hi.
+call 'K @Sigma link.
+-> d3.
+0001 + 'n -> lo.
+call 'R @Sigma link.
+-> d4.
+'n -> lo.
+'n -> hi.
+call 'K @Sigma link.
+-> d5.
+call 'R @Sigma link.
+-> d6.
+zone
+float
+'b1 * 'd1 + ('b2 * 'd2) * 'd3 -> numerator.
+'b3 * 'd4 + ('b4 * 'd5) + ('b5 * 'd6) -> denominator.
+'numerator / 'denominator -> result.
+fixed
+'result -> 'outptr.
+0002 + 'outptr -> outptr.
+print 'result.
+0001 + 'n -> n.
+if 'n <= 'limit then column.
+0001 + 'a -> a.
+if 'a <= 'fifty then row.
+halt.
+end

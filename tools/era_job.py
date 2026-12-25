@@ -75,6 +75,7 @@ def job(zones, data=None):
     )
     if origin is None:
         raise ValueError("no room for reload")
+    info["reload"] = [origin, origin + len(reload) - 1]
     loader = {**runtime, **dict(enumerate(reload, origin))}
     return info, mem, inputs, outputs, ural.tape(origin, loader)
 

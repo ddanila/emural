@@ -96,7 +96,12 @@ end
   for this operand. Only the innermost counter is available. Use `end2.`
   before another nested loop and `end1.` otherwise.
 * `call '4060 1200 3771.` passes the full argument at 4060, enters
-  1200 and puts the continuation in 3771. `halt 0100.` stops with a
+  1200 and puts the continuation in 3771. The source extension
+  `call 'Q @Sigma link.` resolves a named entry in a preliminary layout
+  pass. Both translators then receive the same numerical call.
+  `return link` on its own line emits a 30 modifier and a 22 jump
+  through that short cell. The linkage is nonrecursive. See the
+  [Chapter VII applications](../../examples/era/apps/README.md). `halt 0100.` stops with a
   value. `native 200003 160100` copies two literal halfwords. End a native
   block at the newline without a dot. The author is responsible for
   raw instructions, indirect addresses and runtime storage conflicts.

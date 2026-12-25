@@ -78,3 +78,12 @@ test-era: build/ural-run
 	python3 tests/era_jobs.py build/ural-run
 test-era-extended: build/ural-run
 	python3 tests/era_jobs.py build/ural-run --extended
+
+.PHONY: era-apps era-lookup era-sigma era-production test-era-apps test-era-apps-extended
+era-apps: era-lookup era-sigma era-production
+era-lookup era-sigma era-production: era-%: build/ural-run
+	python3 tools/era_apps.py $* -o build/era-apps/$*
+test-era-apps: build/ural-run
+	python3 tests/era_applications.py build/ural-run
+test-era-apps-extended: build/ural-run
+	python3 tests/era_applications.py build/ural-run --extended

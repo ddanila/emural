@@ -16,4 +16,7 @@ build=$(cd "$build" && pwd)
 )
 python3 tools/ural.py asm examples/sequential.asm -o "$build/panel/test.mem"
 python3 tools/era.py build examples/era/demo.era -o "$build/panel/era"
-QT_QPA_PLATFORM=${QT_QPA_PLATFORM:-offscreen} "$build/panel/panel-tests" "$build/panel/test.mem" "$build/panel/era/translate.upt" "$build/panel/era/reload.upt"
+make build/ural-run
+python3 tools/era_apps.py sigma -o "$build/panel/sigma"
+QT_QPA_PLATFORM=${QT_QPA_PLATFORM:-offscreen} "$build/panel/panel-tests" "$build/panel/test.mem" "$build/panel/era/translate.upt" "$build/panel/era/reload.upt" \
+    "$build/panel/sigma/native.umt" "$build/panel/sigma/reload.upt"

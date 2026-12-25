@@ -1,0 +1,39 @@
+id,first_scan,last_scan,algorithm,inputs,outputs,dependencies,review,implementation
+VII.1,238,242,Production requirements,demand and consumption coefficients and epsilon,plan and pending increments,sparse tables and iterative propagation,conflict,production
+VII.2,242,244,Piecewise function table,shared interval ends and K R and five coefficients,s(a n) table,Sigma and packed arithmetic,conflict,sigma
+VII.3,244,246,Weighted moving windows,rectangular data and 21 by 21 weights,printed weighted sums,nested traversal and symmetry,indexed,-
+VII.4,246,252,Linear programming,objective and inequality coefficients,approximate solution,gradient and step selection,indexed,-
+VII.5,253,267,Machine scheduling,routes and workplace constraints,shop schedule,selection and assignment tables,indexed,-
+VII.6,267,281,Square assembly,polygon vertices and tolerance,assembly or failure,geometry and backtracking,indexed,-
+VII.7,281,283,Grid and associative lookup,grid or dictionary and query,first or all values and count,integer part and masks and minus-prime,reviewed,lookup
+E01,283,283,Piecewise evaluation,x,f(x),7.14,reviewed,-
+E02,283,283,Tabulate and print,uniform x grid,printed f values,E01,reviewed,-
+E03,283,283,Tabulate and store,uniform x grid,address sequence of values,E02,reviewed,-
+E04,283,283,Map over sequence,argument sequence,value sequence,E01 and 7.15,reviewed,-
+E05,283,283,Positive sum of squares,number sequence,sum,7.15,reviewed,-
+E06,283,283,Positive sum times negative square sum,number sequence,product,7.15,reviewed,-
+E07,283,283,First within magnitude bound,number sequence and bound,first qualifying element,7.15,reviewed,-
+E08,283,284,Unnumbered instruction following 7,examples 1 through 7,implementation variants,fixators and shifts and counters and computed jumps and loops,inferred,-
+E09,284,284,Sequence reductions,number sequence,range and parity sums and signs and lagged products,7.15,reviewed,-
+E10,284,284,Parity and bounded product,integer sequence and bound,even sums and first odd address,bit mask,reviewed,-
+E11,284,284,Factorial,n,n factorial,integer arithmetic,reviewed,-
+E12,284,284,Binomial coefficient,n and m,combination count,integer arithmetic,reviewed,-
+E13,284,284,Trigonometric series,x,sine cosine and arctangent,series,reviewed,-
+E14,284,284,Joint sine and cosine,x,both values,series,reviewed,-
+E15,284,284,Count word occurrences,words and query,count,with and without minus-prime,reviewed,-
+E16,284,284,Replace matching words,words and old and new values,updated sequence,with and without minus-prime,reviewed,-
+E17,284,285,Vector statistics,X and Y,angle cosine and norm difference and product comparisons and sums,paired traversal,reviewed,-
+E18,285,285,Interleave and exchange,X and Y,mixed vector and swapped components,E17 and exchange,reviewed,-
+E19,285,285,Select by matching component,X and Y and key,selected sum or zeroed Y,E17 and minus-prime,reviewed,-
+E20,285,285,Overlapping group transfer,source and destination ranges,copied sequence,chapter III section 5,reviewed,-
+E21,285,286,Pair products and rational functions,two number sequences,sums and signs and triangular tables,7.16 and nested loops,reviewed,-
+E22,286,286,Cross-sequence word matching,two word sequences,counts and addresses,7.16 and minus-prime,reviewed,-
+E23,286,287,Matrix operations,row-major matrix,positive upper sum and column norm maximum and trace and transpose,exchange and indexing,reviewed,-
+E24,287,287,First column search,matrix,first qualifying address from first column,with and without minus-prime,reviewed,-
+E25,287,287,Matrix substitution,matrix and old and new values,updated matrix and coordinate lists,with and without minus-prime,reviewed,-
+E26,287,287,Column with most repetitions,matrix,column and most repeated value,with and without minus-prime,reviewed,-
+E27,287,287,Packed symmetric reductions,upper triangle with diagonal,three reductions,E23 a through c,reviewed,-
+E28,287,287,Matrix square,matrix,squared matrix,nested products,reviewed,-
+E29,287,287,Symmetric matrix square,packed symmetric matrix,squared matrix,E28 and symmetric addressing,reviewed,-
+E30,287,287,Symmetric determinant,packed symmetric matrix,determinant,E29 layout,reviewed,-
+E31,287,287,Maximum absolute column sum,packed symmetric matrix,column index,E29 layout,reviewed,-

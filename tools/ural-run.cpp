@@ -103,7 +103,10 @@ int main(int argc, char **argv) try {
         trace.open(tracePath);
         cpu.setTrace(&trace);
     }
+    // A group transfer, division or normalization starts only once.
+    uint64_t instructions = 0;
     for (uint64_t t = 0; t < limit; ++t) {
+        if (cpu.snapshot().phase == URAL::CPU::Phase::Ready) ++instructions;
         if (cpu.tact()) continue;
         const auto stop = cpu.snapshot();
         if (stop.reason != URAL::CPU::Stop::Halt) break;
@@ -136,7 +139,7 @@ int main(int argc, char **argv) try {
     const char *reasons[] = {"limit","manual","step","address","overflow","halt","tape",
                              "invalid","group-step","protected"};
     std::cout << std::boolalpha << "{\"reason\":\"" << reasons[int(s.reason)]
-              << "\",\"tacts\":" << s.ticks << ",\"pc\":\"" << octal(s.pc,4)
+              << "\",\"tacts\":" << s.ticks << ",\"instructions\":" << instructions << ",\"pc\":\"" << octal(s.pc,4)
               << "\",\"original\":\"" << octal(s.original,6) << "\",\"command\":\"" << octal(s.command,6)
               << "\",\"counter\":\"" << octal(s.counter,4) << "\",\"S\":\"" << octal(s.accumulator,13)
               << "\",\"R\":\"" << octal(s.reg,12) << "\",\"omega\":" << cpu.omega()

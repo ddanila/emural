@@ -80,4 +80,19 @@ programs and metadata are committed. The PDFs and automatic text stay local.
 | Y I–IV | Address rank, sequence traversal and library methods provide the notation for VI. |
 | Y V | [ПП-Урал-Эра](era.md) and its input encoding. |
 | Y VI | [Instruction evidence](audit.md), [address forms and operation examples](../../tests/address_language.py) and [programs 1–7](../../examples/historical/README.md). |
-| Y VII | Application algorithms and exercises. Future test material requiring explicit machine translation. |
+| Y VII | [Application and exercise catalogue](applications.csv) and [three executable reconstructions](../../examples/era/apps/README.md). |
+
+### Chapter VII inventory
+
+The catalogue uses inclusive PDF ranges. Shared boundary pages belong
+to both entries. Y238–287 contain seven application sections followed
+by exercises through number 31. Y283 ends with an unnumbered instruction
+to rework examples 1–7 using different programming techniques. Y284 starts
+at 9. **E08 is an inferred catalogue slot** for the unnumbered material.
+The scans do not establish whether a separate exercise was lost.
+
+Reviewed entries record a visual check of the relevant algorithm or
+exercise prompt. Conflict entries link to executable alternative readings
+through the application guide. Sections 3–6 are indexed from searchable
+text only. Exercise solutions and those four applications remain open.
+The implementation column names a directory under `examples/era/apps`.

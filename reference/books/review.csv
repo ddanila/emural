@@ -87,4 +87,18 @@ Y,234,partial,Strided and irregular transfer
 Y,235,partial,Sparse matrix indexing
 Y,236,partial,Negative zero at column boundary
 Y,237,unresolved,Sparse program with two missing operands
+Y,238,partial,Seven application families and production planning
+Y,239,partial,Matrix equation and consumption series
+Y,240,partial,Sparse consumption table and demand encoding
+Y,241,partial,Group markers and increment and plan arrays
+Y,242,unresolved,Demand cleared per row and piecewise table specification
+Y,243,partial,Sigma interval bounds and subroutine linkage
+Y,244,unresolved,Program uses b5 where K(n) was assigned to d5
+Y,281,partial,Uniform grid and binary step lookup
+Y,282,partial,Associative search and repeated keys
+Y,283,unresolved,Repeated matches and unnumbered paragraph after exercise 7
+Y,284,partial,Exercises 9 to 17
+Y,285,partial,Exercises 17 to 21
+Y,286,partial,Exercises 21 to 23
+Y,287,partial,Exercises 23 to 31
 Y,288,partial,Smolnikov citation 16

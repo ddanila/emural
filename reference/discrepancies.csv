@@ -17,3 +17,6 @@ record-limit,M142,M142 p141,plus four in command register and 4006 through 4000 
 group-add,M142 M143,M142 p141 M143 p142,spurious 01 after full transfer,corrected behavior,retain suppression of false addition,high,confirmed,tests/magnetic.py#phi
 loader-end,M262 M263,M262 p261 M263 p262,0072 excludes final jump at 0073,literal bootstrap,read through 0073 for runnable deck,high,editorial,tests/library_loader.py#0072
 loader-scratch,M262 M263 M266,M263 p262 M266 p265,converter destroys live ПФК at 3710 through 3717,literal loader,reload and verify ПФК from substitute zone 5,high,editorial,tests/library_loader.py#3710
+production-group,Y241 Y242,Y241 p238 Y242 p239,demand cleared on each consumption row,group demand lost after first row,preserve both versions and reuse demand within each group,high,editorial,tests/era_applications.py#multiple
+sigma-factor,Y242 Y244,Y242 p239 Y244 p241,b4 times b5 conflicts with b4 times K(n),d5 unused,keep both readings and default to d5,high,editorial,tests/era_applications.py#sigma
+exercise-eight,Y283 Y284,Y283 p280 Y284 p281,unnumbered instruction between 7 and 9,no printed exercise 8,mark E08 as inferred without inventing a missing problem,medium,editorial,tests/era_applications.py#E08

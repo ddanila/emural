@@ -27,6 +27,23 @@ OPS.update(
 
 
 def encode(source):
+    """Resolve symbolic call entries before either translator reads the deck."""
+    fixups = {}
+    zones, meta = _encode(source, fixups)
+    if not fixups:
+        return zones, meta
+    from era_host import translate
+
+    definitions = translate(zones)[2]["labels"]
+    for name in fixups:
+        ident = meta["labels"].get(name)
+        if ident not in definitions:
+            raise ValueError(f"undefined call entry {name}")
+        fixups[name] = definitions[ident]
+    return _encode(source, fixups)
+
+
+def _encode(source, fixups):
     prev = ""
     names, labels, zones, positions = {}, {}, [[]], [[]]
 
@@ -100,8 +117,24 @@ def encode(source):
                 field(0o21)
                 field(0o17)
                 pair(addr(take()))
+                target = take()
+                if target == "@":
+                    pair(fixups.setdefault(take(), 0))
+                else:
+                    pair(addr(target))
                 pair(addr(take()))
-                pair(addr(take()))
+            elif t == "return":
+                link = addr(take())
+                if link >= 0o4000:
+                    raise ValueError("return requires a short linkage cell")
+                field(0o43)
+                field(2)
+                while len(zones[-1]) % 3:
+                    field(0)
+                field(0o30)
+                pair(link)
+                field(0o22)
+                pair(0)
             elif t == "if":
                 field(0o26)
             elif t in ("goto", "else", "then"):

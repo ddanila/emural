@@ -58,6 +58,10 @@ Run `make test-standard` to check [all 20 Smolnikov routines](library/reconstruc
 including fixed and floating roots, decimal conversions and both trigonometric
 entry points. The guide explains how to generate a single-call job.
 
+Run `make era-apps` to execute [Yushchenko’s chapter VII applications](examples/era/apps/README.md)
+for table lookup, piecewise sums and production planning. Each job checks
+the host and Ural-native translations and verifies three loading paths.
+
 Run `make era-demo` to boot the reconstructed [ПП-Урал-Эра translator](reference/books/era.md),
 compare the native magnetic recording with the host compiler and execute
 a packed polynomial, a Smolnikov call and a three-zone loop program.
