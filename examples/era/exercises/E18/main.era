@@ -1,0 +1,14 @@
+loop: if 'xsize <= 'i then done.
+'xptr + 'i + 'i -> p.
+'yptr + 'i + 'i -> q.
+''p -> ('mixedptr + 'i + 'i).
+0001 + 'i -> i.
+if 'xsize <= 'i then done.
+0002 + 'p -> p.
+'(0002 + 'q) -> ('mixedptr + 'i + 'i).
+''p -> tmp.
+''q -> 'p.
+'tmp -> 'q.
+0001 + 'i -> i.
+goto loop.
+done: @done

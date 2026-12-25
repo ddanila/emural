@@ -1,0 +1,7 @@
+search: call 'cursor @find link.
+-> hit.
+if 'hit <= 'zero then finished.
+@match
+'hit + 'stride -> cursor.
+goto search.
+finished:

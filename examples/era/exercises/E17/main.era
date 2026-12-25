@@ -1,0 +1,25 @@
+loop: '('xptr + 'i + 'i) -> a.
+'('yptr + 'i + 'i) -> b.
+float
+'a * 'a + 'xx -> xx.
+'b * 'b + 'yy -> yy.
+'a * 'b -> value.
+'value + 'dot -> dot.
+'value - 'best -> diffval.
+'value * 'previous -> pair.
+'a * 'lag + 'total -> candidate.
+fixed
+@lag
+'b -> lag.
+if 'i <= 'zero then update.
+if 'diffval <= 'nil then equaltest.
+update: 'value -> best.
+equaltest: if 'a != 'b then signs.
+0001 + 'same -> same.
+signs: if 'pair <= 'minuszero then change.
+goto step.
+change: 0001 + 'changes -> changes.
+step: 'value -> previous.
+0001 + 'i -> i.
+if 'i <= 'last then loop.
+overlay norms

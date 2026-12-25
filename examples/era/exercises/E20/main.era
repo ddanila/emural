@@ -1,0 +1,26 @@
+if 'n <= 'zero then done.
+if 'regular <= 'zero then gather.
+if 'dest <= 'src then forward.
+'n - 'one -> i.
+back: '(src + 'i) -> p.
+'(dest + 'i) -> q.
+''p -> 'q.
+if 'i <= 'zero then done.
+'i - 'one -> i.
+goto back.
+forward: '(src + 'i) -> p.
+'(dest + 'i) -> q.
+''p -> 'q.
+0001 + 'i -> i.
+if 'i <= 'last then forward.
+goto done.
+gather: '(src + 'i) -> p.
+''p -> ('scratchptr + 'i + 'i).
+0001 + 'i -> i.
+if 'i <= 'last then gather.
+0000 -> i.
+scatter: '(dest + 'i) -> q.
+'('scratchptr + 'i + 'i) -> 'q.
+0001 + 'i -> i.
+if 'i <= 'last then scatter.
+done: @done

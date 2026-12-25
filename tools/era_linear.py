@@ -21,6 +21,14 @@ def constraints(d):
     ], [Q(0)] * n + list(map(Q, d["b"]))
 
 
+def install_root(j):
+    j.free[1][0] = 0o1252
+    j.install(ural.assemble((ROOT / "linear/root.asm").read_text())[1])
+    j.install(
+        smolnikov.relocate(pfk.listing("sqrt-fp"), pfk.ROUTINES["sqrt-fp"][1], 0o1200)
+    )
+
+
 def prepare(d):
     n = len(d["c"])
     require(
@@ -37,11 +45,7 @@ def prepare(d):
         "LP bounds",
     )
     j = Job("linear", True)
-    j.free[1][0] = 0o1252
-    j.install(ural.assemble((ROOT / "linear/root.asm").read_text())[1])
-    j.install(
-        smolnikov.relocate(pfk.listing("sqrt-fp"), pfk.ROUTINES["sqrt-fp"][1], 0o1200)
-    )
+    install_root(j)
     A, b = constraints(d)
     A.append([-Q(x) for x in d["c"]])
     b.append(-Q(d["upper"]))

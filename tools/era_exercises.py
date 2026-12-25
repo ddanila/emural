@@ -230,9 +230,105 @@ def numbers(key,d,v):
             a.prints(errors)
     return a,check
 
+def search_cells(a):
+    a.alloc("cursor hit limit")
+    a.scalar("stride",2)
+
+def search_module(a,name,body,match):
+    minus=a.variant=="minus-prime"
+    search=template("ordered" if minus else "direct").replace("@match",match)
+    a.module_text(name,body.replace("@search",search)+("\n"+template("minus") if minus else ""))
+
+def vectors(key,d,v):
+    a=Exercise(key,v,key in ("E17","E19"))
+    if key in ("E15","E16","E19"):
+        search_cells(a)
+        real=key=="E19"
+        kind="real" if real else "word"
+        xs=d["x" if real else "values"]
+        base=a.array("seq",xs,kind,True)
+        a.initial[a.names["limit"]]=base+2*len(xs)
+        a.scalar("needle",d["key"],kind)
+        a.alloc("count")
+        if real:
+            require(len(xs)==len(d["y"]),"vector sizes")
+            a.array("y",d["y"],"real",True)
+            a.alloc("item sumval","real")
+            match=template("E19/match")
+        elif key=="E16":
+            a.scalar("replacement",d["new"],"word")
+            match="'replacement -> 'hit."
+        else:match="0001 + 'count -> count."
+        search_module(a,"main",template("selection"),match)
+        def check():
+            if real:
+                mask=[fp.pack(Q(x))==fp.pack(Q(d["key"])) for x in xs]
+                a.result("sumval",sum(Q(y) for y,t in zip(d["y"],mask) if t))
+                a.result("y",[0 if t else Q(y) for y,t in zip(d["y"],mask)])
+            elif key=="E15":a.result("count",xs.count(d["key"]))
+            else:a.result("seq",[d["new"] if t==d["key"] else t for t in xs])
+    elif key=="E20":
+        xs,src,dst=d["values"],d["source"],d["destination"]
+        n=len(src)
+        require(n==len(dst)==len(set(dst)) and all(type(i) is int and 0<=i<len(xs) for i in src+dst),"transfer addresses")
+        base=a.array("data",xs,"word")
+        a.array("src",[base+2*i for i in src])
+        a.array("dest",[base+2*i for i in dst])
+        a.scalar("regular",int(all(x[i]==x[0]+i for x in (src,dst) for i in range(n))))
+        a.scalar("n",n)
+        a.scalar("last",max(0,n-1))
+        a.array("scratch",[0]*n,"word")
+        a.module_text("main",template(key+"/main"))
+        def check():
+            expected=xs.copy()
+            for s,t in zip(src,dst):expected[t]=xs[s]
+            a.result("data",expected)
+    else:
+        x,y=d["x"],d["y"]
+        require(len(x)==len(y),"vector sizes")
+        if key=="E17":
+            require(x,"empty vector")
+            from era_linear import install_root
+            install_root(a)
+            x,y=list(map(Q,x)),list(map(Q,y))
+            a.array("x",x,"real",True)
+            a.array("y",y,"real",True)
+            a.scalar("last",len(x)-1)
+            a.alloc("same changes defined")
+            a.alloc("a b xx yy value dot best diffval previous pair candidate total normx normy difference denom cosine","real")
+            a.scalar("lag",d["y0"] if v=="literal" else 0,"real")
+            lag="if 'last <= 'i then skip.\n'candidate -> total.\nskip:" if v=="literal" else "'candidate -> total."
+            a.module_text("main",template("E17/main").replace("@lag",lag))
+            a.module_text("norms",template("E17/norms"))
+            def check():
+                products=[s*t for s,t in zip(x,y)]
+                nx,ny=math.hypot(*x),math.hypot(*y)
+                a.result("difference",nx-ny)
+                a.result("defined",int(nx*ny!=0))
+                if nx*ny:a.result("cosine",sum(products)/(nx*ny))
+                a.result("best",max(products))
+                a.result("same",sum(fp.pack(s)==fp.pack(t) for s,t in zip(x,y)))
+                a.result("changes",sum(s*t<0 for s,t in zip(products,products[1:])))
+                pairs=zip(x[:-1],[Q(d["y0"]),*y]) if v=="literal" else zip(x[1:],y)
+                a.result("total",sum(s*t for s,t in pairs))
+        else:
+            a.array("x",x,"word",True)
+            a.array("y",y,"word",True)
+            a.array("mixed",[0]*len(x),"word")
+            a.scalar("tmp",0,"word")
+            a.module_text("main",template(key+"/main"))
+            def check():
+                a.result("mixed",[t if i%2 else s for i,(s,t) in enumerate(zip(x,y))])
+                left,right=x.copy(),y.copy()
+                for i in range(1,len(x),2):left[i],right[i-1]=y[i-1],x[i]
+                a.result("x",left)
+                a.result("y",right)
+    return a,check
+
 def prepare(key,d,v):
     if key<="E07":return functions(key,d,v)
     if key<="E14":return numbers(key,d,v)
+    if key<="E20":return vectors(key,d,v)
     raise ValueError(key)
 
 def dataset(key,variant):
