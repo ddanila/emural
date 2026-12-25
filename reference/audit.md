@@ -100,6 +100,9 @@ The Qt test loads an assembled image and checks the first indexed selection.
 caller with read-only logical magnetic input. [Historical regressions](../examples/historical/README.md)
 exercise self-modification, signed zero, indirect addressing and arithmetic.
 
+See the [additional textbook audit](books/audit.md) for open differences in
+zero division, odd operands and register state.
+
 **Remaining work.** Physical magnetic tape, magnetic writes, Qt mounting, output punching, power and maintenance
 circuitry, the division service selector and complete lamp coverage
 remain open. Check T36's ambiguous

@@ -39,6 +39,9 @@ The names NOP and Ноп are editorial. K33 calls these codes unused.
   Store then reload before comparison to duplicate the sign.
   M139–141 supply the three-line group format and inclusive endpoints.
 
+The [1959 and 1963 textbook audit](books/audit.md) compares these decisions
+with KK and Y, including odd operands and register side effects.
+
 ## Register and trace conventions
 
 K26–27 assign the memory operand to R on 10 and 12–14. The emulator

@@ -10,21 +10,21 @@ import pymupdf as pdf
 from recognize import OUT, books, page_image
 
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
-SCALE = 72 / 300
 
 
-def add_page(doc, gray, grouped, font):
+def add_page(doc, gray, grouped, font, dpi=300):
+    scale = 72 / dpi
     h, w = gray.shape
-    page = doc.new_page(width=w * SCALE, height=h * SCALE)
+    page = doc.new_page(width=w * scale, height=h * scale)
     page.insert_image(page.rect, stream=cv2.imencode(".png", gray)[1].tobytes())
     page.insert_font(fontname="DejaVu", fontfile=FONT)
     shape = page.new_shape()
     for row in grouped:
         for x, y, right, bottom, text, _ in row:
-            size = max(1, (bottom - y) * SCALE * 0.80)
-            point = pdf.Point(x * SCALE, bottom * SCALE - 0.18 * size)
+            size = max(1, (bottom - y) * scale * 0.80)
+            point = pdf.Point(x * scale, bottom * scale - 0.18 * size)
             length = font.text_length(text, fontsize=size)
-            stretch = (right - x) * SCALE / max(length, 0.01)
+            stretch = (right - x) * scale / max(length, 0.01)
             shape.insert_text(
                 point,
                 text,
@@ -68,7 +68,7 @@ def export(source, count):
                 ]
             )
             pages.append(text + "\n")
-            add_page(doc, gray, grouped, font)
+            add_page(doc, gray, grouped, font, 180 if source.suffix == ".pdf" else 300)
         doc.save(tmp, deflate=True, garbage=3)
     with pdf.open(tmp) as doc:
         if len(doc) != count:

@@ -57,6 +57,17 @@ def initialize():
 
 
 def page_image(source, number):
+    if source.suffix == ".pdf":
+        import pymupdf
+
+        with pymupdf.open(source) as book:
+            page = book[number - 1]
+            pix = page.get_pixmap(
+                matrix=pymupdf.Matrix(2.5, 2.5), colorspace=pymupdf.csGRAY
+            )
+            return np.frombuffer(pix.samples, dtype=np.uint8).reshape(
+                pix.height, pix.width
+            )
     scale = 3 if source.stem == "tu2" and number >= 166 else 1
     data = check_output(
         ["ddjvu", "-format=pgm", f"-subsample={scale}", f"-page={number}", source, "-"]

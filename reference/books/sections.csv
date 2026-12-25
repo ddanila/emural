@@ -1,0 +1,106 @@
+book,chapter,section,folio,title
+KK,front,title,1,Title
+KK,front,toc,2,Contents
+KK,front,preface,8,Preface
+KK,intro,opening,9,Introduction
+KK,intro,1,10,History of computing
+KK,intro,2,15,Machine structure and program control
+KK,intro,3,17,Applications
+KK,I,4,21,Positional notation
+KK,I,5,25,Radix conversion
+KK,I,6,28,Number input and memory representation
+KK,I,7,35,Binary adders and positive arithmetic
+KK,I,8,37,Two's complement addition
+KK,I,9,44,Ones' complement addition
+KK,I,10,52,Normalization and arithmetic
+KK,II,11,55,Boolean algebra
+KK,II,12,61,Logical transformations
+KK,II,13,64,Switching elements
+KK,II,14,70,Logic circuits
+KK,II,15,75,Combined circuits
+KK,II,16,77,Selection circuits
+KK,II,17,80,Single-bit adders
+KK,III,18,83,Machine types
+KK,III,19,85,Control unit
+KK,III,20,88,Arithmetic units
+KK,III,21,93,Storage
+KK,III,22,101,Soviet computers including Ural
+KK,IV,23,107,Design trends
+KK,IV,24,113,Architecture and construction
+KK,IV,25,117,New components
+KK,V,26,121,Instruction sequencing
+KK,V,27,123,Strela architecture
+KK,V,28,127,Strela instructions
+KK,V,29,142,M-3 programming
+KK,V,30,145,Ural programming
+KK,VI,31,151,Direct programming
+KK,VI,32,158,Operator programming
+KK,VI,33,166,Cyclic programs
+KK,VI,34,173,Loop control
+KK,VI,35,179,Operator programming techniques
+KK,VI,36,186,Fixed-point programming and Euler integration
+KK,manual,37,192,Manual programming
+KK,manual,38,197,Library subroutines
+KK,manual,39,201,Automating manual programming tasks
+KK,VIII,40,205,Checking methods
+KK,VIII,41,210,Program organization
+KK,VIII,42,212,Numerical methods
+KK,VIII,43,214,Monte Carlo
+KK,VIII,44,221,Function evaluation
+KK,VIII,45,223,Small lookup tables
+KK,IX,46,234,Logical schemata
+KK,IX,47,241,Link transformations
+KK,IX,48,245,Schema transformations
+KK,X,49,251,Operator translation and PP-S
+KK,X,50,258,Preparing PP-S input
+KK,X,51,266,PP-S encoding
+KK,X,52,272,Running PP-S
+KK,X,53,273,PP-S blocks
+KK,XI,54,284,Machine translation
+KK,XI,55,291,Game playing
+KK,back,refs,295,Bibliography
+Y,front,preface,3,Preface
+Y,I,1,5,Algorithms
+Y,I,2,10,Address language
+Y,I,3,16,Address functions
+Y,I,4,19,Permitted formulas
+Y,I,5,37,Address rank
+Y,I,6,39,Completeness
+Y,I,7,46,Addressing in algorithmic languages
+Y,II,1,52,Block diagram
+Y,II,2,55,Information encoding
+Y,II,3,59,Addressing principle
+Y,II,4,62,Program control
+Y,III,1,66,Address programming
+Y,III,2,71,Information traversal
+Y,III,3,72,Sequence traversal
+Y,III,4,85,Data representation
+Y,III,5,89,Parallel traversal of sequences
+Y,III,6,94,General traversal schemes
+Y,III,7,97,Array traversal
+Y,III,8,104,Conversion to symbolic addresses
+Y,III,9,112,Address program transformations
+Y,IV,1,120,Library subroutines
+Y,IV,2,126,Linear algebra
+Y,IV,3,135,Markov algorithms
+Y,V,1,141,Translator problem
+Y,V,2,143,Translator design
+Y,V,3,155,Construction algorithms
+Y,V,4,163,ПП-Урал-Эра
+Y,VI,1,194,Ural characteristics
+Y,VI,2,196,Number representation and drum
+Y,VI,3,198,Program registers
+Y,VI,4,201,Control and instruction set
+Y,VI,5,207,Operation details and examples
+Y,VI,6,221,Address functions on Ural
+Y,VI,7,225,Traversal programs for Ural
+Y,VII,1,235,Production planning
+Y,VII,2,239,Piecewise constant sums
+Y,VII,3,241,Weight tables
+Y,VII,4,243,Linear programming
+Y,VII,5,250,Machine scheduling
+Y,VII,6,264,Square assembly
+Y,VII,7,278,Table lookup
+Y,VII,8,280,Exercises
+Y,back,refs,285,Bibliography
+Y,back,toc,287,Contents and colophon

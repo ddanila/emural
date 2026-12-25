@@ -32,3 +32,10 @@ historical: build/ural-run
 
 test-historical: build/ural-run
 	python3 tests/historical_jobs.py build/ural-run
+	python3 tests/address_language.py build/ural-run
+
+.PHONY: books
+books:
+	reference/ocr/vision-env/bin/python reference/books_ocr.py
+	python3 reference/books.py --build
+	python3 reference/books.py --local

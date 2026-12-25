@@ -74,3 +74,9 @@ sha256sum -c reference/historical.sha256
 pdftotext -layout build/kitov1959/kitov.pdf build/kitov1959/book.txt
 pdftotext -layout build/yushchenko1963/y1963.pdf build/yushchenko1963/book.txt
 ```
+
+The [full textbook register](../../reference/books/README.md) includes
+search instructions, the [CPU evidence](../../reference/books/audit.md)
+and [ПП-Урал-Эра field encoding](../../reference/books/era.md).
+`make test-historical` also replays the 33 address forms in Yushchenko
+pp. 222–225 and selected operation examples.

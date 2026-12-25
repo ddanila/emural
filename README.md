@@ -54,6 +54,7 @@ reads two logical magnetic zones, relocates the logarithm on the emulated
 CPU and prints `405427103002`. Run `make historical` to build the
 [Kitov–Krinitsky and Yushchenko programs](examples/historical/README.md)
 and boot the 900-step Euler job. Both suites are included in `make test`.
+See the [complete textbook index](reference/books/README.md) for all 587 PDF pages and the instruction audit.
 
 
 Run `make log32` to execute Smolnikov’s fixed-point logarithm on 1/2
