@@ -1,0 +1,80 @@
+3660 163677  self: STORE saved       ; S holds k+3
+3661 200000  CONST 0
+3662 254074  BEGIN 4074
+3663 667774  sumself: -SUM 7774      ; 3700 through 3774 inclusive, full words
+3664 243663  LOOP sumself
+3665 167660  STORE @self             ; overwrite the first pair with the checksum
+3666 027660  LOAD @self
+3667 147776  XOR @check
+3670 213673  JNZ badself
+3671 303677  MOD saved
+3672 220002  JMP 2                   ; k+5
+3673 303677  badself: MOD saved
+3674 367776  NOP36 7776              ; becomes HALT k+1
+3675 303677  MOD saved
+3676 217775  .half 217775            ; becomes JMP k
+3677 000000  saved: .half 0
+3700 160002  form: STORE 2           ; save second k+3
+3701 300002  MOD 2
+3702 017775  .half 017775            ; LOAD k
+3703 160004  STORE 4
+3704 203777  CONST 3777
+3705 120004  AND 4
+3706 160003  STORE 3                 ; destination base
+3707 300002  MOD 2
+3710 017777  .half 017777            ; LOAD k+2
+3711 160004  STORE 4                 ; full checksum address
+3712 030003  SUB 3
+3713 160010  STORE 10
+3714 300004  MOD 4
+3715 017776  ADD 7776                ; becomes LOAD of range pair
+3716 164006  STORE @6
+3717 010003  ADD 3
+3720 160006  STORE 6                 ; absolute last target
+3721 200000  CONST 0
+3722 300010  MOD 10
+3723 247776  .half 247776            ; becomes BEGIN over body, masks and range
+3724 300004  sum: MOD 4
+3725 657776  -BEGIN 7776             ; becomes indexed SUM
+3726 243724  LOOP sum
+3727 164010  STORE @10
+3730 024010  LOAD @10
+3731 300004  MOD 4
+3732 140000  XOR 0
+3733 213735  JNZ bad
+3734 223741  JMP valid
+3735 300002  bad: MOD 2
+3736 367776  NOP36 7776
+3737 300002  MOD 2
+3740 217775  .half 217775
+3741 300007  valid: MOD 7
+3742 250000  BEGIN 0                 ; span
+3743 023775  LOAD seed
+3744 163751  STORE mask
+3745 204002  next: CONST 4002        ; negative two
+3746 013751  ADD mask
+3747 163751  STORE mask              ; step back a full word
+3750 300004  MOD 4
+3751 017774  mask: ADD 7774          ; becomes LOAD S_i
+3752 164010  STORE @10
+3753 200001  bit: CONST 1
+3754 174010  REG @10
+3755 110000  SHIFT
+3756 213745  JNZ next                ; M256 expects negative zero here
+3757 164010  STORE @10
+3760 213762  JNZ patch
+3761 243753  LOOP bit
+3762 300006  patch: MOD 6
+3763 420000  -LOAD 0
+3764 103764  SIGN 3764               ; clear index bit for arithmetic
+3765 010003  ADD 3
+3766 300006  MOD 6
+3767 500000  -SIGN 0                 ; restore original index bit
+3770 300006  MOD 6
+3771 560000  -STORE 0
+3772 243753  LOOP bit
+3773 300002  MOD 2
+3774 220002  JMP 2
+3775 017776  seed: ADD 7776
+3776 544160  check: .word 544160134033
+3777 134033

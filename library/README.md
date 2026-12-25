@@ -44,6 +44,8 @@ words are octal. Scan IDs, errors and tact counts use decimal.
 * **Reviewed** covers the calling convention and layout. **Mask** marks a
   checked relocation example. **Checksum** indicates transcribed words
   checked against the book, without validating the function.
+* **Relocated** records agreement with the offline model. **Relocated-M256**
+  requires the signed-zero option. **Executed** covers ПФК itself.
 * **Tested-discrepancies** marks the logarithm, the only routine with a
   full numerical campaign. No M-20 instructions or library binaries enter
   the reconstruction. The [Koshechka Б-9 study](https://github.com/ddanila/koshechka/blob/main/RESEARCH.md#historical-programming-and-libraries)
@@ -60,7 +62,7 @@ with mantissa q at 7774 and exponent p in S, scaled by 2⁻¹⁷.
 
 ### Checking and relocating
 
-Each .oct row starts with a relative half address followed by up to eight
+Each .oct row starts with a half address (absolute for ПФК) followed by up to eight
 18-bit words. Pair adjacent halves high first. M281 covers 0000–0034.
 M282 supplies 0035–0053 and the trailer. Check all words preceding the
 final full checksum, including parameters, before relocating. The tests
@@ -83,8 +85,9 @@ the historical ПФК at 3660–3777, with entry 3660 for its own checksum,
 3700 for library formation, work at 0002–0011, and return to k+0005.
 A checksum failure stops with the zone command for retry. The decimal
 output routine loads last because it reuses part of the same memory.
-Running ПФК itself and reproducing magnetic storage remain future work.
-The generated .upt uses EMURAL’s punched bootstrap and pre-relocated code.
+The `make log32` tape contains pre-relocated code. Run [`make pfk`](pfk.md)
+to execute the original checker and relocator with logical magnetic input.
+The arcsine case exposes a disagreement over SHIFT on negative zero.
 
 ### Evidence that changed the CPU
 

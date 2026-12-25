@@ -240,3 +240,63 @@ URAL::TapeError URAL::PunchTape::readWord(Word_t &word)
     ++position;
     return TapeError::None;
 }
+
+URAL::TapeError URAL::MagneticTape::load(std::istream &input)
+{
+    decltype(zones) parsed;
+    std::vector<unsigned> *data = nullptr;
+    std::string line;
+    while (std::getline(input, line)) {
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+        bool header = line.compare(0, 5, "zone ") == 0;
+        if (header) line.erase(0, 5);
+        if (line.find_first_not_of("01234567") != std::string::npos)
+            return TapeError::Malformed;
+        if (header) {
+            if (line.size() != 4 || (data && data->empty())) return TapeError::Malformed;
+            unsigned key = std::stoul(line, nullptr, 8);
+            if ((key & ~01177u) || parsed.count(key)) return TapeError::Malformed;
+            data = &parsed[key];
+        } else {
+            if (!data || (line.size() != 6 && line.size() != 12) ||
+                data->size() + line.size()/6 > 2048) return TapeError::Malformed;
+            for (size_t i = 0; i < line.size(); i += 6)
+                data->push_back(std::stoul(line.substr(i, 6), nullptr, 8));
+        }
+    }
+    if (!input.eof() || input.bad() || !data || data->empty()) return TapeError::Malformed;
+    zones.swap(parsed);
+    ready = false;
+    return TapeError::None;
+}
+
+URAL::TapeError URAL::MagneticTape::searchZone(unsigned key)
+{
+    ready = false;
+    if (key & ~01177u) return TapeError::Malformed;
+    if (zones.empty()) return TapeError::Unavailable;
+    if (!zones.count(key)) return TapeError::MissingZone;
+    selected = key;
+    cursor = 0;
+    ready = true;
+    return TapeError::None;
+}
+
+URAL::TapeError URAL::MagneticTape::readWord(Word_t &word)
+{
+    if (!ready) return TapeError::Unavailable;
+    const auto &data = zones.at(selected);
+    if (cursor + 2 > data.size()) return TapeError::ShortZone;
+    word.data = (uint64_t(data[cursor]) << 18) | data[cursor+1];
+    cursor += 2;
+    return TapeError::None;
+}
+
+URAL::TapeError URAL::MagneticTape::readHalfWord(HalfWord_t &half)
+{
+    if (!ready) return TapeError::Unavailable;
+    const auto &data = zones.at(selected);
+    if (cursor >= data.size()) return TapeError::ShortZone;
+    half.data = data[cursor++];
+    return TapeError::None;
+}

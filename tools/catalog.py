@@ -37,7 +37,7 @@ M memory, F the loop counter and IR the instruction register. PC normally advanc
 <p>25 n selects n+1 iterations for stride one. For stride two use 4000 plus twice
 the number of repeats after the first. Prefix a command with − to subtract the
 remaining offset from the whole command. 24 branches back while the offset was
-nonzero. 30 changes only the next fetched command. Group 31 uses 01 zone and
+nonzero. 30 changes only the next fetched command. Group 31 uses 01 zone (punched) or 02 zone (magnetic), followed by
 00 end as continuation words.</p>
 <p>T, K and M denote one-based technical description, Krinitsky and Smolnikov scans.
 See <a href="../reference/isa.md">evidence and discrepancies</a>.</p>

@@ -422,11 +422,12 @@
     "tacts": "variable",
     "sources": [
       "M139",
+      "M142",
       "K32",
       "K34"
     ],
-    "description": "Transfer a punched zone via two continuation words",
-    "status": "punched only",
+    "description": "Read a punched or magnetic zone via two continuation words",
+    "status": "input only",
     "test": "op-31"
   },
   {

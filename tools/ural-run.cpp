@@ -18,8 +18,8 @@ struct Printer : URAL::IPrintDevice {
 
 int main(int argc, char **argv) try {
     if (argc < 2) throw std::runtime_error(
-        "ural-run image.mem|tape.upt [--max-tacts N] [--trace file] [--dump-drum file] [--block-phi] [--stop-phi]");
-    std::string source(argv[1]), tracePath, dumpPath;
+        "ural-run image.mem|tape.upt [--magnetic zones.umt] [--retry-magnetic zones.umt] [--max-tacts N] [--trace file] [--dump-drum file] [--shift-signed-zero] [--block-phi] [--stop-phi]");
+    std::string source(argv[1]), tracePath, dumpPath, magneticPath, retryPath;
     Printer printer;
     URAL::PunchTape tape;
     URAL::CPU cpu(printer, tape);
@@ -27,8 +27,11 @@ int main(int argc, char **argv) try {
     for (int i=2; i<argc; ++i) {
         std::string key(argv[i]);
         if (key == "--block-phi") cpu.setPhiBlock(true);
+        else if (key == "--shift-signed-zero") cpu.setShiftSignedZero(true);
         else if (key == "--stop-phi") cpu.setPhiStop(true);
         else if (++i == argc) throw std::runtime_error("missing option value");
+        else if (key == "--magnetic") magneticPath = argv[i];
+        else if (key == "--retry-magnetic") retryPath = argv[i];
         else if (key == "--trace") tracePath = argv[i];
         else if (key == "--dump-drum") dumpPath = argv[i];
         else if (key == "--max-tacts") {
@@ -38,6 +41,15 @@ int main(int argc, char **argv) try {
                 throw std::runtime_error("invalid tact limit");
         } else throw std::runtime_error("unknown option "+key);
     }
+    URAL::MagneticTape magnetic;
+    auto mount = [&](const std::string &path) {
+        std::ifstream media(path);
+        if (!media || magnetic.load(media) != URAL::TapeError::None)
+            throw std::runtime_error("invalid magnetic image " + path);
+        cpu.setMagnetic(&magnetic);
+    };
+    if (!magneticPath.empty()) mount(magneticPath);
+    else if (!retryPath.empty()) throw std::runtime_error("retry requires --magnetic");
     std::ifstream input(source);
     if (!input) throw std::runtime_error("cannot open "+source);
     if (source.size() >= 4 && source.substr(source.size()-4)==".upt") {
@@ -47,6 +59,9 @@ int main(int argc, char **argv) try {
         ural_image::Image(input).install(cpu);
         cpu.start();
     }
+    for (auto &path : {magneticPath, retryPath})
+        if (!path.empty() && (path == tracePath || path == dumpPath))
+            throw std::runtime_error("use distinct input and output paths");
     if (source == tracePath || source == dumpPath || (!tracePath.empty() && tracePath == dumpPath))
         throw std::runtime_error("use distinct input and output paths");
     std::ofstream trace;
@@ -55,7 +70,13 @@ int main(int argc, char **argv) try {
         trace.open(tracePath);
         cpu.setTrace(&trace);
     }
-    while (limit-- && cpu.tact()) {}
+    for (uint64_t t = 0; t < limit; ++t) {
+        if (cpu.tact()) continue;
+        if (retryPath.empty() || cpu.snapshot().reason != URAL::CPU::Stop::Halt) break;
+        mount(retryPath);
+        retryPath.clear();
+        cpu.start();
+    }
     if (trace.is_open()) trace.close();
     const auto s = cpu.snapshot();
     if (!dumpPath.empty()) {

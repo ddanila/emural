@@ -47,7 +47,14 @@ card](isa/card.md) and [evidence notes](reference/isa.md). Open
 `isa/index.html` locally for an offline searchable reference.
 Run `python3 tools/catalog.py` after editing `isa/instructions.json`.
 
-## Run a published Ural subroutine
+## Run published Ural programs
+
+Run `make pfk` for [Smolnikov’s ПФК](library/pfk.md). It boots a caller,
+reads two logical magnetic zones, relocates the logarithm on the emulated
+CPU and prints `405427103002`. Run `make historical` to build the
+[Kitov–Krinitsky and Yushchenko programs](examples/historical/README.md)
+and boot the 900-step Euler job. Both suites are included in `make test`.
+
 
 Run `make log32` to execute Smolnikov’s fixed-point logarithm on 1/2
 and 1/4 from both drum and tape. The [library guide](library/README.md)

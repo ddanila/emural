@@ -16,3 +16,19 @@ log32: build/ural-run
 
 test-library-extended: build/ural-run
 	python3 tests/library.py build/ural-run --extended
+.PHONY: pfk test-pfk historical test-historical
+pfk: build/ural-run
+	python3 tools/pfk.py log32 -o build/pfk-log32
+	build/ural-run build/pfk-log32.mem
+	build/ural-run build/pfk-log32.upt --magnetic build/pfk-log32.umt --trace build/pfk-log32.trace
+	python3 tools/pfk_trace.py build/pfk-log32.trace
+
+test-pfk: build/ural-run
+	python3 tests/pfk_jobs.py build/ural-run
+
+historical: build/ural-run
+	python3 tools/historical.py build/historical
+	build/ural-run build/historical/euler.upt
+
+test-historical: build/ural-run
+	python3 tests/historical_jobs.py build/ural-run

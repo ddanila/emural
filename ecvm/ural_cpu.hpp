@@ -40,6 +40,8 @@ public:
     };
 
     CPU(IPrintDevice&, IExtMemoryDevice&);
+    void setShiftSignedZero(bool enabled) { shiftSignedZero = enabled; }
+    void setMagnetic(IExtMemoryDevice *device) { magnetic = device; }
     Snapshot snapshot() const;
     void setTrace(std::ostream *stream) { trace = stream; }
     void start() { reason = Stop::None; }
@@ -82,6 +84,9 @@ public:
 private:
     IPrintDevice &printer;
     IExtMemoryDevice &reader;
+    IExtMemoryDevice *magnetic = nullptr;
+    bool magneticRead = false;
+    bool shiftSignedZero = false;
     std::ostream *trace = nullptr;
     Phase phase = Phase::Ready;
     Stop reason = Stop::Manual;

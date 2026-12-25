@@ -8,8 +8,9 @@ The names NOP and Ноп are editorial. K33 calls these codes unused.
 * K24–34, table 8.1. K33 is printed p. 259 **before** K34 p. 258.
   The unused row lists 00, 27, 33, 35, 36 and specifies one idle
   tact. 37 performs 02 then stops. K30–32 preserve ω across loop
-  control and command modification. K34 distinguishes the still
-  unsupported magnetic directions of 31 from punched input.
+  control and command modification. K34 distinguishes magnetic input and output from
+  punched input. M142 gives the magnetic head selector. Both input
+  paths are implemented. Magnetic output remains open.
 * M115–121 give command fields and operation families. M122–124 give
   arithmetic usage examples. M125 specifies bits 19–24 for shifts
   (4107 means right seven), corroborated by K26. M126–128 discuss
@@ -42,7 +43,9 @@ The names NOP and Ноп are editorial. K33 calls these codes unused.
 
 K26–27 assign the memory operand to R on 10 and 12–14. The emulator
 uses the shifted bits in both R and S on 11. Shifting by at least 36
-leaves zero. For 14 the emulator follows T60's mismatch rule. The tiny
+leaves zero. T54–55 and K26 support the default +0 test. See the
+[M256 mask discrepancy](../library/pfk.md#a-conflict-at-shift) for the
+optional ±0 test. For 14 the emulator follows T60's mismatch rule. The tiny
 ω relation on K27 is hard to distinguish. For 15, tact one exposes the
 normalized S with the PC held. Tact two writes memory and loads the
 exponent into S and R. The intermediate values are a tact-level model.
@@ -50,7 +53,7 @@ For 01, 03 and 26 the six extra positions persist across successive
 additions. T35 and T127 route carry from the sign position to the
 lowest of these six. T68, T168 and T171 distinguish the sign trigger
 that controls inversion from the overflow bit copied directly into
-the stored sign. See [the three checksum checks](../library/README.md).
+the stored sign. See [the library checksum checks](../library/README.md).
 
 F holds the complemented 12-bit count, including the stride bit.
 The emulator applies 30 before indexing the selected command. A group

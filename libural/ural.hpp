@@ -20,6 +20,8 @@
 #define	URAL_HPP
 
 #include <vector>
+#include <map>
+#include <iosfwd>
 
 #include "fixed_coding.hpp"
 
@@ -319,6 +321,19 @@ public:
 
 		IExtMemoryDevice(const IExtMemoryDevice&) = delete;
 	};
+
+    // Logical magnetic zones, addressed by head and zone number (M142).
+    class MagneticTape final : public IExtMemoryDevice
+    {
+        std::map<unsigned, std::vector<unsigned>> zones;
+        unsigned selected = 0, cursor = 0;
+        bool ready = false;
+    public:
+        TapeError load(std::istream&);
+        TapeError searchZone(unsigned) override;
+        TapeError readWord(Word_t&) override;
+        TapeError readHalfWord(HalfWord_t&) override;
+    };
 
 	/**
 	 * @brief Перфолента

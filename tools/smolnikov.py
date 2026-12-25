@@ -11,13 +11,13 @@ UNIT = 1 << 35
 ENTRY = 0o20
 
 
-def parse(text):
+def parse(text, origin=0):
     halves = []
     for line in text.splitlines():
         if not re.fullmatch("[0-3][0-7]{3}( [0-7]{6}){1,8}", line):
             raise ValueError(f"bad octal row {line!r}")
         addr, *values = map(lambda t: int(t, 8), line.split())
-        if addr != len(halves):
+        if addr != origin + len(halves):
             raise ValueError("non-contiguous listing")
         halves.extend(values)
     if len(halves) < 8 or len(halves) % 2 or len(halves) > 2048:

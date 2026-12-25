@@ -65,7 +65,7 @@ void PanelWidget::updateRegisters()
     case Stop::WriteProtected: state = "Блокировка записи"; break;
     case Stop::Tape:
         switch (s.tapeError) {
-        case URAL::TapeError::Unavailable: state = "Нет перфоленты"; break;
+        case URAL::TapeError::Unavailable: state = "Нет ленты"; break;
         case URAL::TapeError::MissingZone: state = "Зона не найдена"; break;
         case URAL::TapeError::ShortZone: state = "Недостаточно данных в зоне"; break;
         case URAL::TapeError::OddEnd: state = "Нечётный адрес полной ячейки"; break;

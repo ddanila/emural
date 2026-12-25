@@ -21,6 +21,10 @@ presented a certificate for `starling13.su` without the `www` hostname.
 The downloads used HTTPS with certificate verification disabled. These
 hashes record the bytes received and cannot authenticate the publisher.
 
+The [additional textbook register](../examples/historical/README.md)
+covers Kitov and Krinitsky (1959) and Yushchenko (1963). These PDFs
+have a [separate checksum file](historical.sha256) for local copies.
+
 ## Local Russian OCR with PP-OCRv5
 
 The current outputs live under `ocr/ppocr/`. The pipeline reads the original

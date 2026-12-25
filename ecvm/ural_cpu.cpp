@@ -50,7 +50,7 @@ void URAL::CPU::reset()
 {
     original = counter = pc = decoder = cursor = last = zone = 0;
     _RGK.data = _RGAU.data = S.data = 0;
-    loopActive = overflow = negative = boot = printing = full = false;
+    loopActive = overflow = negative = boot = printing = full = magneticRead = false;
     phase = Phase::Ready;
     reason = Stop::Manual;
     error = TapeError::None;
@@ -252,18 +252,22 @@ void URAL::CPU::transfer()
     // The initial-start circuitry supplies the group and branch without
     // using or overwriting locations 0000..0001 (Smolnikov p. 102).
     if (phase == Phase::Select) {
-        if (_RGK.command.opCode != 01) {
+        magneticRead = _RGK.command.opCode == 02;
+        if (!magneticRead && _RGK.command.opCode != 01) {
             reason = Stop::InvalidCommand;
             return;
         }
-        zone = _RGK.command.address;
+        zone = magneticRead ? _RGK.data & 07777 : _RGK.command.address;
         if (boot) setCommand(zone); // M106 displays just the number while searching.
         phase = Phase::Search;
         return;
     }
-    if (phase == Phase::Search) {
-        error = tapeStop ? TapeError::Interlock : reader.searchZone(zone);
-        event("seek", zone, unsigned(error));
+    auto *device = magneticRead ? magnetic : &reader;
+    if (!device) {
+        error = TapeError::Unavailable;
+    } else if (phase == Phase::Search) {
+        error = !magneticRead && tapeStop ? TapeError::Interlock : device->searchZone(zone);
+        event(magneticRead ? "magnetic-seek" : "seek", zone, unsigned(error));
         if (error == TapeError::None) {
             if (boot) setCommand(010);
             else fetch(pc);
@@ -278,10 +282,10 @@ void URAL::CPU::transfer()
             return;
         }
         Word_t word;
-        if (full) error = reader.readWord(word);
+        if (full) error = device->readWord(word);
         else {
-            HalfWord_t h;
-            error = reader.readHalfWord(h);
+            HalfWord_t h{};
+            error = device->readHalfWord(h);
             word.halfWords.most = h.data;
         }
         if (error == TapeError::None) {
@@ -381,7 +385,8 @@ void URAL::CPU::advance()
         const uint64_t bits = _RGAU.data;
         _RGAU.data = n >= 36 ? 0 : count.sign() ? bits >> n : (bits << n) & (2*unit-1);
         S.value = _RGAU.dPrec;
-        negative = !_RGAU.data;
+        // T54–55 and K26 test all 36 bits. M256 requires either zero.
+        negative = shiftSignedZero ? !_RGAU.dPrec.magnitude() : !_RGAU.data;
         break;
     }
     case 012: case 013: case 014: {
@@ -478,6 +483,7 @@ void URAL::CPU::advance()
         _RGAU = operand();
         S.value = _RGAU.dPrec;
         negative = S.value.sign() >> 1;
+        event("halt", pc, _RGAU.data);
         reason = Stop::Halt;
         break;
     default:

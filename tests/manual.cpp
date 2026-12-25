@@ -377,6 +377,51 @@ int main() {
     edge.put(6,1);
     edge.run(4);
     check("odd full end","1",octals(edge.c.snapshot().tapeError==Error::OddEnd));
+    Rig mag;
+    URAL::MagneticTape medium;
+    mag.put(5,021173);
+    mag.put(6,0);
+    mag.at(4,0313777);
+    mag.run(3);
+    check("unmounted magnetic", "1", octals(mag.c.snapshot().tapeError==Error::Unavailable));
+    istringstream zones("zone 0173\n123456\nzone 1173\n654321000007\n");
+    check("M142 heads", "1", octals(medium.load(zones)==Error::None));
+    for (string text : {"", "zone 0001\n", "000001\n", "zone 0200\n000000\n",
+                        "zone 0001\nzone 0002\n000000\n", "zone 0001\n000008\n",
+                        "zone 0001\n12345\n", "zone 0001\n123456\nzone 0001\n123456\n"}) {
+        istringstream malformed(text);
+        check("reject malformed magnetic", "1", octals(medium.load(malformed)==Error::Malformed));
+    }
+    mag.c.setMagnetic(&medium);
+    mag.c.setTapeStop(true);
+    mag.c.start();
+    mag.run(3);
+    check("lower head wraps, punched interlock independent","654321 7 7",
+          octals(mag.c.drum[01777].halfWords.least,mag.c.drum[0].halfWords.most,mag.c.regSCHK()));
+    mag.put(5,020173);
+    mag.at(4,0314000);
+    mag.run(4);
+    check("short full read is atomic","1 7",octals(mag.c.snapshot().tapeError==Error::ShortZone,
+          mag.c.drum[0].halfWords.most));
+    mag.c.reset();
+    mag.at(4,0310000);
+    mag.c.setWriteProtect(true);
+    mag.run(4);
+    check("magnetic protected","1 7",octals(mag.c.snapshot().reason==Stop::WriteProtected,
+          mag.c.drum[0].halfWords.most));
+    mag.c.setWriteProtect(false);
+    mag.c.start();
+    mag.run(1);
+    check("upper head resumed","123456",octals(mag.c.drum[0].halfWords.most));
+    mag.put(5,021172);
+    mag.at(4,0310000);
+    mag.run(3);
+    check("missing magnetic zone","1",octals(mag.c.snapshot().tapeError==Error::MissingZone));
+    mag.c.reset();
+    mag.put(5,030173);
+    mag.at(4,0310000);
+    mag.run(2);
+    check("no magnetic write","1",octals(mag.c.snapshot().reason==Stop::InvalidCommand));
     Rig phase;
     phase.c.S.value.setMagnitude(1);
     phase.c.drum[0100].data = 7;
@@ -443,6 +488,17 @@ int main() {
     check("T65 negative zero","400000000000 400000000000 1",
           octals(logic.c.drum[041].data,logic.c.snapshot().reg,logic.c.omega()));
 
+    for (bool signedZero : {false,true}) {
+        Rig shift;
+        shift.c.setShiftSignedZero(signedZero);
+        shift.c.drum[040].data = 1ULL << 34;
+        shift.at(0,0200001);
+        shift.put(1,0174100);
+        shift.put(2,0110000);
+        shift.run(3);
+        check(signedZero ? "M256 shift -0" : "T54 shift -0",
+              octals(1ULL<<35,signedZero),octals(shift.c.snapshot().reg,shift.c.omega()));
+    }
     Rig norm;
     norm.c.S.value.setMagnitude(1);
     norm.at(0,0154100);
