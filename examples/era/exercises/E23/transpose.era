@@ -1,0 +1,9 @@
+0000 -> i.
+row: @begin -> j.
+col: '(rows + 'i) + 'j + 'j -> p.
+@exchange
+0001 + 'j -> j.
+if 'j <= 'last then col.
+0001 + 'i -> i.
+if 'i <= 'last then row.
+@done

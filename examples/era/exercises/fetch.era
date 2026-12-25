@@ -1,0 +1,6 @@
+# Map (r,c) onto the stored upper triangle before loading the element.
+get: if 'r <= 'c then upper.
+'('(rows + 'c) + 'r + 'r).
+return link
+upper: '('(rows + 'r) + 'c + 'c).
+return link

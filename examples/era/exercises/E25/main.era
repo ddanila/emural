@@ -1,0 +1,6 @@
+row: '(rows + 'i) -> cursor.
+'cursor + 'width -> limit.
+@search
+0001 + 'i -> i.
+if 'i <= 'last then row.
+@done

@@ -1,0 +1,7 @@
+'replacement -> 'hit.
+0001 + 'i -> (rowids + 'count).
+'hit - '(rows + 'i) -> offset.
+'offset sign 'zero -> offset.
+'down reg 'offset shift 'zero -> j.
+0001 + 'j -> (colids + 'count).
+0001 + 'count -> count.
