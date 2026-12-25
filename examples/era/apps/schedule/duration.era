@@ -1,0 +1,25 @@
+# Ceiling division in integral clock units. Respect both inequalities (7.11).
+'(speed + 'machine) -> rate.
+'work -> rest.
+'(setup + 'machine) -> duration.
+loop: 0001 + 'duration -> duration.
+if 'rest <= 'rate then ready.
+'rest - 'rate -> rest.
+goto loop.
+ready: '(lag + 'op) -> delay.
+'(previous + 'batch) + 'delay -> earliest.
+'(finish + 'batch) + 'delay -> minend.
+if 'minend <= ('earliest + 'duration) then test.
+'minend - 'duration -> earliest.
+test: '(available + 'machine) -> start.
+if 'earliest <= 'start then waiting.
+'earliest -> start.
+waiting: 'start - 'earliest -> wait.
+if 'retry != 'zero then done.
+if 'wait <= 'threshold then done.
+if 'primary <= 'spare then done.
+'alternative -> machine.
+0001 -> retry.
+overlay duration
+done:
+overlay roundtime

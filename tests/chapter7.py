@@ -86,8 +86,32 @@ def linear():
     )
 
 
+def schedule():
+    d = data("schedule")
+    rows = run("schedule", d)["decoded"]["operations"]
+    assert rows[0][0] == 0 and rows[3][-2] < rows[0][-1] and len(rows) == 6
+    d.update(shift=10, epsilon=1)
+    d["batches"] = d["batches"][-1:]
+    batch = d["batches"][0]
+    batch["release"] = 9
+    for length, start, end in [(2, 9, 10), (3, 10, 13), (11, 0, 10)]:
+        batch["release"] = 9 if length < 10 else 0
+        batch["route"] = [{"unit": length - 1, "machines": [0]}]
+        assert run("schedule", d)["decoded"]["operations"] == [[0, 0, 0, start, end]]
+    d["machines"][0]["available"] = 8
+    batch["route"] = [{"unit": 2, "machines": [0, 2]}]
+    assert run("schedule", d)["decoded"]["operations"][0][2] == 2
+    batch["route"][0]["machines"] = [2]
+    assert run("schedule", d)["status"] == 2
+    batch["route"][0]["machines"] = [0]
+    d["batches"] = [dict(batch, allowance=5), batch]
+    assert run("schedule", d)["decoded"]["operations"][0][0] == 1
+    print("Y253–267 shop, priorities, overlap, reserve, rounding and exhaustion passed")
+
+
 if __name__ == "__main__":
     overlays()
     if "--overlays" not in sys.argv:
         weights()
         linear()
+        schedule()

@@ -1,0 +1,10 @@
+0001 -> (present + 'machine).
+'batch -> (owner + 'machine).
+'start -> (when + 'machine).
+'importance -> (pref + 'machine).
+'stopat -> (until + 'machine).
+'num -> (numer + 'machine).
+'den -> (denom + 'machine).
+'waited -> (waiting + 'machine).
+0001 + 'batch -> batch.
+overlay scan

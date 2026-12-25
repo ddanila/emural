@@ -1,0 +1,14 @@
+# Relative wait (D+h)*n/(V*j). Store the two integers for comparison.
+'(accum + 'batch) + 'wait -> waited.
+'(size + 'batch) - 'one -> reps.
+0000 -> num.
+inner -1 'reps.
+'num + 'waited -> num.
+end1.
+'op - '(beginop + 'batch) -> reps.
+0000 -> den.
+inner -1 'reps.
+'den + '(budget + 'batch) -> den.
+end1.
+'(priority + 'batch) -> importance.
+overlay compete

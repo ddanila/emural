@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parents[1] / "examples/era/apps"
 DEFAULT = {
     "weights": "general",
     "linear": "bounded",
+    "schedule": "shop",
     "lookup": "grid",
     "sigma": "table",
     "production": "chain",

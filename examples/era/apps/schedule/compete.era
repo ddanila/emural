@@ -1,0 +1,16 @@
+# Выбор π. Rho keeps one candidate for each machine.
+if '(present + 'machine) != 'zero then occupied.
+goto win.
+occupied: '(when + 'machine) -> rival.
+if 'start != 'rival then time.
+'(pref + 'machine) -> rival.
+if 'importance != 'rival then prioritytest.
+overlay compare
+time: if 'start <= 'rival then win.
+goto lose.
+prioritytest: if 'importance <= 'rival then win.
+goto lose.
+win:
+overlay win
+lose: 0001 + 'batch -> batch.
+overlay scan

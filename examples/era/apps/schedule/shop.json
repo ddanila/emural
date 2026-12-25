@@ -1,0 +1,12 @@
+{
+  "shift": 12, "epsilon": 2, "reserve_delay": 3,
+  "machines": [{"speed":1,"setup":1},{"speed":2,"setup":1},{"speed":2,"setup":0,"reserve":true}],
+  "batches": [
+    {"release":0,"priority":1,"allowance":5,"quantity":2,"route":[
+      {"unit":4,"machines":[0]}, {"unit":4,"lag":1,"machines":[1]}]},
+    {"release":0,"priority":2,"allowance":4,"quantity":2,"route":[
+      {"unit":2,"machines":[0,1,2]}, {"unit":1,"lag":1,"machines":[0]}]},
+    {"release":1,"priority":1,"allowance":2,"quantity":1,"route":[
+      {"unit":4,"machines":[0,1,2]}, {"unit":2,"machines":[]}, {"unit":5,"machines":[1]}]}
+  ]
+}

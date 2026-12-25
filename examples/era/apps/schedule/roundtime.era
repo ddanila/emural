@@ -1,0 +1,28 @@
+# Y260–261. Avoid small fragments at either shift boundary.
+'start -> rest.
+reduce: if 'period <= 'rest then subtract.
+goto fit.
+subtract: 'rest - 'period -> rest.
+goto reduce.
+fit: 'period - 'rest -> room.
+if 'duration <= 'room then done.
+if 'room <= 'epsilon then near.
+'duration - 'room -> extra.
+modulo: if 'period <= 'extra then more.
+goto trim.
+more: 'extra - 'period -> extra.
+goto modulo.
+trim: if 'extra <= 'epsilon then shorten.
+goto done.
+shorten: 'duration - 'extra -> candidate.
+goto safe.
+near: if 'duration <= ('room + 'room) then compress.
+postpone: 'start + 'room -> start.
+goto done.
+compress: 'room -> candidate.
+safe: if 'minend <= ('start + 'candidate) then accept.
+goto postpone.
+accept: 'candidate -> duration.
+done: 'start + 'duration -> stopat.
+'start - 'earliest -> wait.
+overlay score

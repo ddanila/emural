@@ -1,0 +1,24 @@
+'(numer + 'machine) -> other.
+'(denom + 'machine) -> divisor.
+if 'num <= 'den then ordinary.
+goto cross.
+ordinary: if 'other <= 'divisor then shortest.
+cross: 'divisor - 'one -> reps.
+0000 -> lhs.
+inner -1 'reps.
+'lhs + 'num -> lhs.
+end1.
+'den - 'one -> reps.
+0000 -> rhs.
+inner -1 'reps.
+'rhs + 'other -> rhs.
+end1.
+if 'lhs != 'rhs then order.
+goto shortest.
+order: if 'lhs <= 'rhs then lose.
+goto win.
+shortest: if '(until + 'machine) <= 'stopat then lose.
+win:
+overlay win
+lose: 0001 + 'batch -> batch.
+overlay scan

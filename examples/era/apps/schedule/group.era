@@ -1,0 +1,22 @@
+# Earliest free primary and reserve. Strict improvement keeps route order.
+'infinity -> primary.
+'infinity -> spare.
+loop: '(eligible + 'option) -> machine.
+'(available + 'machine) -> free.
+if '(reserve + 'machine) != 'zero then backup.
+if 'primary <= 'free then next.
+'free -> primary.
+'machine -> preferred.
+goto next.
+backup: if 'spare <= 'free then next.
+'free -> spare.
+'machine -> alternative.
+next: 0001 + 'option -> option.
+'options - 'one -> options.
+if 'options abs!= 'zero then loop.
+if 'infinity <= 'primary then impossible.
+'preferred -> machine.
+0000 -> retry.
+overlay duration
+impossible: 0002 -> status.
+halt.
