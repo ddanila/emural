@@ -46,8 +46,11 @@ leaves zero. For 14 the emulator follows T60's mismatch rule. The tiny
 ω relation on K27 is hard to distinguish. For 15, tact one exposes the
 normalized S with the PC held. Tact two writes memory and loads the
 exponent into S and R. The intermediate values are a tact-level model.
-For 26 the six low positions begin sign-filled, so end-around carry
-followed by discarding them gives the same retained bits as 01.
+For 01, 03 and 26 the six extra positions persist across successive
+additions. T35 and T127 route carry from the sign position to the
+lowest of these six. T68, T168 and T171 distinguish the sign trigger
+that controls inversion from the overflow bit copied directly into
+the stored sign. See [the three checksum checks](../library/README.md).
 
 F holds the complemented 12-bit count, including the stride bit.
 The emulator applies 30 before indexing the selected command. A group

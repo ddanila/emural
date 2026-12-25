@@ -1,0 +1,26 @@
+{
+  "results": {
+    "overflow": {
+      "samples": 7,
+      "above_bound": 7,
+      "max_ulp": "24188486334.634491640471",
+      "worst_input": "000000000007",
+      "output": "001550475677",
+      "max_absolute": "7.039776052882E-1"
+    },
+    "ordinary": {
+      "samples": 99993,
+      "above_bound": 2008,
+      "max_ulp": "5.323480127241",
+      "worst_input": "000002002330",
+      "output": "530550325633",
+      "max_absolute": "1.549336630630E-10"
+    }
+  },
+  "entry_through_jump": {
+    "34": 7,
+    "35": 99993
+  },
+  "samples": 100000,
+  "unexpected_stops": 0
+}

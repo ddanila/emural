@@ -47,6 +47,14 @@ card](isa/card.md) and [evidence notes](reference/isa.md). Open
 `isa/index.html` locally for an offline searchable reference.
 Run `python3 tools/catalog.py` after editing `isa/instructions.json`.
 
+## Run a published Ural subroutine
+
+Run `make log32` to execute Smolnikov’s fixed-point logarithm on 1/2
+and 1/4 from both drum and tape. The [library guide](library/README.md)
+links the original octal words, annotated listing, chapter VI inventory
+and measured differences from the book. Run `make test-library-extended`
+for the 100,000-input comparison.
+
 ## Load the demonstration program
 
 1. Open the **Punch tape device** window and use the folder button to
