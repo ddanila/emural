@@ -40,11 +40,17 @@ def template(name):
     return (HOME / (name + ".era")).read_text()
 
 
+def machine_word(x):
+    require(type(x) is int and 0 <= x < 1 << 36, "expected unsigned 36-bit word")
+    return x
+
+
 class Exercise(Job):
     def __init__(self, key, variant, floating=False):
         super().__init__(key, floating)
         self.variant = variant
         self.types = {}
+        self.references = {}
         self.outputs = {}
         self.printed = []
         self.scalar("minuszero", 0o400000, "raw")
@@ -60,12 +66,22 @@ class Exercise(Job):
             "real": lambda x: fp.pack(Q(x)),
             "int": short,
             "raw": int,
-            "word": int,
+            "word": machine_word,
         }[kind]
         if header:
-            self.scalar(name + "size", len(values))
+            self.reserve(name + "size", [len(values)], even=True)
         self.types[name] = kind
-        addr = self.reserve(name, [encode(x) for x in values] or [0], width, even=True)
+        addr = self.reserve(
+            name,
+            [encode(x) for x in values] or [0],
+            width,
+            even=not header or width == 2,
+        )
+        if header:
+            require(
+                (addr & 0o3777) == self.names[name + "size"] + width,
+                "sequence header separated from data",
+            )
         if width == 2:
             self.reserve(name + "ptr", [addr])
         return addr
@@ -103,6 +119,7 @@ class Exercise(Job):
             ),
             f"{self.name} {name}: {actual} expected {vals}",
         )
+        self.references[name] = list(map(str, vals))
         self.outputs[name] = actual if isinstance(expected, list) else actual[0]
 
     def prints(self, values, kind="real"):
@@ -124,7 +141,7 @@ class Exercise(Job):
 
 def functions(key, d, v):
     a = Exercise(key, v, True)
-    values = d.get("values", [d.get("x", 0)])
+    values = [d["x"]] if key <= "E03" else d["values"]
     if key in ("E02", "E03"):
         require(0 <= d["n"] <= 64, "grid size")
         values = [Q(d["x"]) + i * Q(d["h"]) for i in range(d["n"] + 1)]
@@ -138,7 +155,7 @@ def functions(key, d, v):
     a.scalar("last", max(0, n - 1))
     a.alloc("val delta pos neg square product difference", "real")
     a.array("out", [0] * n, "real")
-    a.scalar("bound", d.get("epsilon", 0), "real")
+    a.scalar("bound", d["epsilon"] if key == "E07" else 0, "real")
     a.alloc("address choice")
     alt = v != "standard"
     start = "0000 -> i."
@@ -211,6 +228,43 @@ def functions(key, d, v):
                 a.result("product", pos * neg)
 
     return a, check
+
+
+def series_reference(x, groups, eps, limit):
+    # Evaluate each term directly as a rational number, independent of the
+    # recurrence and of the shared sine/cosine calculations on the drum.
+    for group in groups:
+        for i in range(1, limit + 1):
+            t = 2 * i
+            sine = abs(x) ** (t + 1) / math.factorial(t + 1)
+            cosine = abs(x) ** t / math.factorial(t)
+            arctan = abs(x) ** (t + 1) / (t + 1)
+            term = {
+                "sin": sine,
+                "cos": cosine,
+                "joint": max(sine, cosine),
+                "atan": arctan,
+            }[group]
+            yield term
+            if term <= eps:
+                break
+        else:
+            raise ValueError("series did not converge")
+
+
+def exact_pivots(matrix):
+    rows = [row.copy() for row in matrix]
+    for k in range(len(rows)):
+        index = max(range(k, len(rows)), key=lambda i: abs(rows[i][k]))
+        rows[k], rows[index] = rows[index], rows[k]
+        lead = rows[k][k]
+        if not lead:
+            return
+        yield lead
+        for i in range(k + 1, len(rows)):
+            rows[i] = [
+                x - y * rows[i][k] / lead for x, y in zip(rows[i], rows[k], strict=True)
+            ]
 
 
 def numbers(key, d, v):
@@ -316,17 +370,28 @@ def numbers(key, d, v):
             )
 
         def check():
-            a.result("sinval", math.sin(x))
-            a.result("cosval", math.cos(x))
+            # Direct rational sums to well beyond the packed precision.
+            sine = sum(
+                (-1) ** i * x ** (2 * i + 1) / math.factorial(2 * i + 1)
+                for i in range(24)
+            )
+            cosine = sum(
+                (-1) ** i * x ** (2 * i) / math.factorial(2 * i) for i in range(24)
+            )
+            a.result("sinval", sine)
+            a.result("cosval", cosine)
             if key == "E13":
-                a.result("atanval", math.atan(x))
+                a.result(
+                    "atanval",
+                    sum((-1) ** i * x ** (2 * i + 1) / (2 * i + 1) for i in range(96)),
+                )
             errors = [float(fp.unpack(int(w, 8))) for w in a.printer]
             require(
                 len(errors) == a.get("iterations")
                 and sum(t <= float(Q(d["epsilon"])) for t in errors) == len(groups),
                 "series convergence",
             )
-            a.prints(errors)
+            a.prints(series_reference(x, groups, Q(d["epsilon"]), d["limit"]))
 
     return a, check
 
@@ -696,6 +761,7 @@ def matrices(key, d, v):
                 target = "mat" if v == "exchange" else "out"
                 a.result(target, [x for c in zip(*m) for x in c])
                 a.outputs["transpose"] = a.outputs.pop(target)
+                a.references["transpose"] = a.references.pop(target)
     elif key == "E30":
         a.alloc("det factor diagonal", "real")
         a.alloc("pivot lead")
@@ -705,7 +771,9 @@ def matrices(key, d, v):
         def check():
             a.result("det", determinant(m))
             require(len(a.printer) <= n, "pivot count")
-            a.prints([fp.unpack(int(w, 8)) for w in a.printer])
+            pivots = list(exact_pivots(m))
+            # Truncation can leave a tiny nonzero pivot in a singular matrix.
+            a.prints(pivots + [0] * (len(a.printer) - len(pivots)))
     else:
         a.array("out", [0] * sum(map(len, raw)), "real")
         a.module_text(
@@ -758,7 +826,16 @@ def build(key, d, folder, runner, variant):
         require(a.get("status") == 1, "exercise did not finish")
         check()
         a.verify_print()
-        report.update(exercise=key, variant=variant, technique=style, decoded=a.outputs)
+        report.update(
+            exercise=key,
+            variant=variant,
+            technique=style,
+            decoded=a.outputs,
+            reference=a.references,
+        )
+        from era_workbook import diagram
+
+        diagram(path, base, d, report)
         save(path / "dataset.json", d)
         save(path / "report.json", report)
         shutil.copytree(path, folder, dirs_exist_ok=True)
@@ -773,6 +850,8 @@ def main():
     parser.add_argument("--verify", default="build/ural-run")
     parser.add_argument("-o", type=Path, required=True)
     args = parser.parse_args()
+    if args.key == "all" and (args.data or args.variant):
+        parser.error("select an exercise for a custom input or variant")
     for key in IDS if args.key == "all" else [args.key]:
         for v in (
             [args.variant]

@@ -92,5 +92,6 @@ examples 1–7 as exercise 8. Y284 continues with exercise 9.
 Reviewed entries record a visual check of the relevant algorithm or
 exercise prompt. The [application guide](../../examples/era/apps/overlays.md) maps the
 selected readings on Y244–281 to the four overlay jobs and records the
-conflicts and editorial choices. Exercise solutions remain open.
-The implementation column names a directory under `examples/era/apps`.
+conflicts and editorial choices. See the [31 worked exercises](../../examples/era/exercises/README.md).
+The implementation column names a directory under `examples/era/apps` for
+applications and `examples/era/exercises` for exercises.

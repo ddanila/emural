@@ -83,7 +83,8 @@ test-era-extended: build/ural-run
 era-apps: era-square era-schedule era-linear era-weights era-lookup era-sigma era-production
 era-lookup era-sigma era-production: era-%: build/ural-run
 	python3 tools/era_apps.py $* -o build/era-apps/$*
-test-era-apps: test-era-chapter7 build/ural-run
+test-era-apps: build/ural-run
+	python3 tests/chapter7.py build/ural-run
 	python3 tests/era_applications.py build/ural-run
 test-era-apps-extended: build/ural-run
 	python3 tests/era_applications.py build/ural-run --extended
@@ -95,8 +96,7 @@ era-weights: build/ural-run
 	python3 tools/era_apps.py weights --data examples/era/apps/weights/symmetric.json -o build/era-apps/symmetric
 test-era-overlays: build/ural-run
 	python3 tests/chapter7.py build/ural-run --overlays
-test-era-chapter7: build/ural-run
-	python3 tests/chapter7.py build/ural-run
+test-era-chapter7: test-era-apps test-era-exercises
 era-linear: build/ural-run
 	python3 tools/era_apps.py linear -o build/era-apps/linear
 .PHONY: era-schedule
@@ -105,3 +105,15 @@ era-schedule: build/ural-run
 .PHONY: era-square
 era-square: build/ural-run
 	python3 tools/era_apps.py square -o build/era-apps/square
+
+.PHONY: era-exercise era-exercises test-era-exercises test-era-exercises-extended
+E ?= 01
+era-exercise: build/ural-run
+	python3 tools/era_exercises.py E$(E) -o build/exercises/E$(E)/default
+era-exercises: build/ural-run era-apps
+	python3 tools/era_exercises.py all -o build/exercises
+	python3 tools/era_workbook.py
+test-era-exercises: build/ural-run
+	python3 tests/exercises.py build/ural-run
+test-era-exercises-extended: build/ural-run
+	python3 tests/exercises.py build/ural-run --extended

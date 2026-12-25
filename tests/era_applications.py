@@ -46,7 +46,10 @@ assert inventory[14]["id"] == "E08" and inventory[14]["review"] == "reviewed"
 assert all(r["implementation"] != "-" for r in inventory[:7])
 for r in inventory:
     assert None not in r and all(r.values())
-    if r["implementation"] != "-":
+    if r["id"].startswith("E"):
+        assert r["implementation"] == r["id"]
+        assert (ROOT.parent / "exercises" / r["id"]).is_dir()
+    else:
         assert any((ROOT / r["implementation"]).glob("*.era"))
 
 with tempfile.TemporaryDirectory() as tmp:

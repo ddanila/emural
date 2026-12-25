@@ -162,5 +162,5 @@ rows repeatedly. Reload includes the initial paper tape and first two reads.
    orientation before solving. The triangles require two rollbacks.
 
 Run `make test-era-overlays` for the linker, `make test-era-chapter7` for
-these four applications or `make test-era-apps-extended` for the full
-chapter plus extra cases. The 31 exercise slots remain outside this work.
+the entire chapter or `make test-era-apps-extended` for the application suite
+plus extra cases. The chapter suite also includes [all 31 exercises](../exercises/README.md).
