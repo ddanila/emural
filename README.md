@@ -49,6 +49,10 @@ Run `python3 tools/catalog.py` after editing `isa/instructions.json`.
 
 ## Run published Ural programs
 
+Run `make test-standard` to check [all 20 Smolnikov routines](library/reconstruction.md),
+including fixed and floating roots, decimal conversions and both trigonometric
+entry points. The guide explains how to generate a single-call job.
+
 Run `make pfk` for [Smolnikov’s ПФК](library/pfk.md). It boots a caller,
 reads two logical magnetic zones, relocates the logarithm on the emulated
 CPU and prints `405427103002`. Run `make historical` to build the

@@ -39,3 +39,7 @@ books:
 	reference/ocr/vision-env/bin/python reference/books_ocr.py
 	python3 reference/books.py --build
 	python3 reference/books.py --local
+
+.PHONY: test-standard
+test-standard: test-pfk
+	python3 tests/standard_jobs.py build/ural-run

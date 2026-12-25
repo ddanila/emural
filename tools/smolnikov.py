@@ -52,7 +52,12 @@ def targets(masks, last, span):
         if not pending or not 0 < mask < UNIT or (pending > 34 and not mask & 1):
             raise ValueError("bad relocation mask")
         for bit in range(34, 34 - min(34, pending), -1):
-            if mask & (1 << bit):
+            # 3756 changes masks on zero magnitude before testing the sign.
+            if not (mask & ((1 << bit) - 1)):
+                raise ValueError("premature mask exhaustion")
+            # At the last target LOOP 3761 falls through to 3762 even
+            # with a clear bit (M307, floating cube root at 0047).
+            if pending == 1 or mask & (1 << bit):
                 result.append(last - pending + 1)
             pending -= 1
     if pending or not result or (result[0], result[-1]) != (last - span, last):

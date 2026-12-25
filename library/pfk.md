@@ -1,7 +1,7 @@
 # Running Smolnikov’s ПФК
 
 Run `make pfk` for the fixed logarithm demonstration and `make test-pfk`
-for all four relocations, damaged media and retries. The demonstration
+for all 19 relocatable routines, damaged media and retries. The demonstration
 prints **405427103002** for ln(½)/32 after 492 tacts from the drum and
 604 with the punched bootstrap and magnetic input. The CPU executes
 the [printed words](pfk.oct). Tests separately assemble the [annotated
@@ -19,7 +19,8 @@ python3 tools/pfk_trace.py build/asin2.trace
 ```
 
 The generated caller is a test harness based on M258–261. These numbers
-denote one-based Smolnikov scans. The raw octal input includes the
+denote one-based Smolnikov scans. The [complete library](reconstruction.md) records three editorial changes.
+The raw octal input includes the
 relocation masks, range pair and checksum. Both loading paths execute
 the same checks and formation code. The direct image preloads the
 unmodified zones and skips the group reads. The punched tape loads only
@@ -41,10 +42,10 @@ the caller and its data.
    and end from the group, compares the checksum at 3732 and modifies
    3751 to fetch each mask. Indexed stores at 3771 relocate the selected
    halves in place. The return goes to 0033.
-3. Only log32 is called after formation. The caller reuses 3771 as the
+3. In this loader test only log32 is called after formation. The caller reuses 3771 as the
    return cell and the logarithm overwrites 3710–3717. Load all routines
-   before running them. The other jobs stop after relocation. Their
-   numerical accuracy is untested.
+   before running them. The other loader jobs stop after relocation. Use
+   [standard.py](../tools/standard.py) to call any routine.
 
 The tests compare every half, including the untouched trailer, at bases
 0100, 1200 and the highest even placement below 3660. They compare mask

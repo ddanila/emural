@@ -1,5 +1,8 @@
 # Smolnikov’s standard subroutines
 
+See [the full library](reconstruction.md) for all 20 routines, execution
+examples, source corrections and known numerical discrepancies.
+
 The original fixed-point logarithm computes **ln(X)/32**. The transcription
 passes the printed checksum. On 100,000 distinct positive machine inputs
 the routine always returned, but **2,015 outputs exceeded the published
@@ -38,15 +41,15 @@ including the start of the bibliography. The two sets of ten routines
 each count sine and cosine together. Addresses, zones, memory lengths and
 words are octal. Scan IDs, errors and tact counts use decimal.
 
-* **Indexed** records locate routines and summarize published claims.
-  A dash means no value recorded. Scratch ranges for untested routines
-  give the common allocation, with individual usage still to check.
-* **Reviewed** covers the calling convention and layout. **Mask** marks a
-  checked relocation example. **Checksum** indicates transcribed words
-  checked against the book, without validating the function.
-* **Relocated** records agreement with the offline model. **Executed** covers ПФК itself.
-* **Tested-discrepancies** marks the logarithm, the only routine with a
-  full numerical campaign. No M-20 instructions or library binaries enter
+* **Sampled** means selected calls were checked against independent
+  calculations. Scratch ranges can include the common workspace.
+* **Tested-discrepancies** marks additional cases with numerical,
+  initialization or overflow issues. The logarithm has the largest
+  numerical campaign.
+* **Reviewed**, **executed** and **indexed** refer to the conventions,
+  ПФК and bibliography respectively.
+
+No M-20 instructions or library binaries enter
   the reconstruction. The [Koshechka Б-9 study](https://github.com/ddanila/koshechka/blob/main/RESEARCH.md#historical-programming-and-libraries)
   supplied the approach of testing published words against independent mathematics.
 

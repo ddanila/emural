@@ -1,24 +1,24 @@
 id,mode,scans,zone,body_octal,function,domain,entry,exit,scratch,dependencies,relocation,tacts,accuracy,status
 conventions,control,249-258,-,-,Library organization and calling conventions,relative programs,-,-,3710-3731,-,logical masks,-,-,reviewed
 pfk,control,259-263,0011,-,ПФК and sample job,library zones,3660 then 3700,k+0005,0002-0011,magnetic input,fixed 3660-3777,-,-,executed
-from-decimal,fixed,264-267,0176,44,packed decimal to binary,nine digits,0000,S,3710-3731,-,PFK,89,order 1e-10,indexed
-to-decimal,fixed,267-270,0177,-,binary to packed decimal and print,binary fraction,3732,S and print,3710-3731,printer,fixed load last,66,-,indexed
-sqrt,fixed,270-272,0175,37,sqrt(X),X >= 0,0000,S,3710-3731,-,PFK,56,iteration 2^-35,indexed
-cbrt,fixed,272-275,0174,60,cbrt(X),abs(X) < 1,0000,S,3710-3731,-,PFK,68,iteration 2^-34,indexed
-sincos,fixed,275-278,0173,44,sin(X) or cos(X),abs(X/(2*pi)) < 1,0000 or 0001,S,3710-3731,-,PFK,24,-,indexed
-tan,fixed,278-279,0172,40,tan(X),abs(X) < pi/4 intended (printed inequalities unclear),0000,S,3710-3731,-,PFK,39,1e-8,relocated
+from-decimal,fixed,264-267,0176,44,packed decimal to binary,nine digits,0000,S,3710-3731,-,PFK,89,order 1e-10,sampled
+to-decimal,fixed,267-270,0177,62,binary to packed decimal and print,binary fraction,3732,S and print,3710-3731,printer,fixed load last,66,-,sampled
+sqrt,fixed,270-272,0175,37,sqrt(X),X >= 0,0000,S,3710-3731,-,PFK,56,iteration 2^-35,sampled
+cbrt,fixed,272-275,0174,60,cbrt(X),abs(X) < 1,0000,S,3710-3731,-,PFK,68,iteration 2^-34,sampled
+sincos,fixed,275-278,0173,44,sin(X) or cos(X),abs(X/(2*pi)) < 1,0000 or 0001,S,3710-3731,-,PFK,24,-,tested-discrepancies
+tan,fixed,278-279,0172,40,tan(X),abs(X) < pi/4 intended (printed inequalities unclear),0000,S,3710-3731,-,PFK,39,1e-8,sampled
 log32,fixed,280-282,0171,54,ln(X)/32,2^-35 <= X < 1,0000,S,3710-3717,-,PFK,34,absolute <= 2^-33,tested-discrepancies
-exp4,fixed,282-284,0170,36,exp(X)/4,abs(X) < 1,0000,S,3710-3731,-,PFK,35,order 1e-8,indexed
-atan,fixed,284-286,0167,42,atan(X),abs(X) < 1,0000,S,3710-3731,-,PFK,38,approximation <= 1e-10,indexed
-asin2,fixed,286-289,0166,122,asin(X)/2,abs(X) < 1,0000,S,3710-3731,-,PFK,49 or 109,approximation order 1e-10,relocated
-from-decimal-fp,floating,289-295,0076,134,decimal to binary,0.1 <= abs(s) < 1 and r <= 30,0000,p/q,3710-3731,-,PFK,284 at r=20 or 194 at r=3,-,indexed
-to-decimal-fp,floating,296-302,0077,134,binary to decimal,stop if r > 30,0000,3775 and S,3710-3731,to-decimal,PFK,300 at r=20 or 155 at r=3,-,indexed
-sqrt-fp,floating,302-304,0075,44,sqrt(X),X >= 0,0000,p/q,3710-3731,-,PFK,about 60,iteration 2^-35,indexed
-cbrt-fp,floating,304-307,0074,66,cbrt(X),signed,0000,p/q,3710-3731,-,PFK,about 70,iteration 2^-34,indexed
-sincos-fp,floating,307-310,0073,74,sin(X) or cos(X),requires fractional angle information,0000,p/q,3710-3731,zero relative 0021 for cosine,PFK,36,relative 1e-10 below 2*pi,indexed
-tan-fp,floating,310-313,0072,112,tan(X),stop if p > 35,0000,p/q,3710-3731,-,PFK,71,depends on fractional bits,indexed
-ln,floating,313-315,0071,60,ln(X),X > 0,0000,p/q,3710-3721,-,PFK,38,-,relocated
-exp-fp,floating,315-318,0070,100,exp(X),signed (range pending review),0000,p/q,3710-3731,-,PFK,47,-,indexed
-atan-fp,floating,318-321,0067,102,atan(X),signed,0000,p/q,3710-3731,-,PFK,68,approximation order 1e-10,indexed
-asin-fp,floating,321-324,0066,136,asin(X),abs(X) <= 1,0000,p/q,3710-3731,-,PFK,120,-,indexed
+exp4,fixed,282-284,0170,36,exp(X)/4,abs(X) < 1,0000,S,3710-3731,-,PFK,35,order 1e-8,sampled
+atan,fixed,284-286,0167,42,atan(X),abs(X) < 1,0000,S,3710-3731,-,PFK,38,approximation <= 1e-10,sampled
+asin2,fixed,286-289,0166,122,asin(X)/2,abs(X) < 1,0000,S,3710-3731,-,PFK,49 or 109,approximation order 1e-10,sampled
+from-decimal-fp,floating,289-295,0076,134,decimal to binary,0.1 <= abs(s) < 1 and r <= 30,0000,p/q,3710-3731,-,PFK,284 at r=20 or 194 at r=3,-,tested-discrepancies
+to-decimal-fp,floating,296-302,0077,134,binary to decimal,stop if r > 30,0000,3775 and S,3710-3731,to-decimal,PFK,300 at r=20 or 155 at r=3,-,tested-discrepancies
+sqrt-fp,floating,302-304,0075,44,sqrt(X),X >= 0,0000,p/q,3710-3731,-,PFK,about 60,iteration 2^-35,sampled
+cbrt-fp,floating,304-307,0074,66,cbrt(X),signed,0000,p/q,3710-3731,-,PFK,about 70,iteration 2^-34,tested-discrepancies
+sincos-fp,floating,307-310,0073,74,sin(X) or cos(X),requires fractional angle information,0000,p/q,3710-3731,zero relative 0021 for cosine,PFK,36,relative 1e-10 below 2*pi,sampled
+tan-fp,floating,310-313,0072,112,tan(X),stop if p > 35,0000,p/q,3710-3731,-,PFK,71,depends on fractional bits,tested-discrepancies
+ln,floating,313-315,0071,60,ln(X),X > 0,0000,p/q,3710-3721,-,PFK,38,-,sampled
+exp-fp,floating,315-318,0070,100,exp(X),signed (range pending review),0000,p/q,3710-3731,-,PFK,47,-,tested-discrepancies
+atan-fp,floating,318-321,0067,102,atan(X),signed,0000,p/q,3710-3731,-,PFK,68,approximation order 1e-10,tested-discrepancies
+asin-fp,floating,321-324,0066,136,asin(X),abs(X) <= 1,0000,p/q,3710-3731,-,PFK,120,-,sampled
 bibliography,reference,325-325,-,-,Start of bibliography,-,-,-,-,-,-,-,-,indexed
