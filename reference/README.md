@@ -77,3 +77,17 @@ files aside to repeat a page or the entire directory to change models.
 Check machine words, formulas, and schematic labels against the scans.
 The recognizer sometimes confuses Cyrillic, Latin, and numeric characters.
 Use the original DjVu for fine schematic details.
+
+## Compare a single page
+
+The shared [manual-ocr toolkit](https://github.com/ddanila/manual-ocr)
+records [the Zhdanyuk trial and its limitations](https://github.com/ddanila/manual-ocr/blob/84f4e403cb405871a03f7636e89f5231607643c0/FINDINGS.md).
+From its checkout beside EMURAL, prepare the same crop and reference with
+
+```sh
+python3 examples.py ural ../emural/reference runs/zhdanyuk-3
+```
+
+This checks the DjVu edition and uses the offline wiki. Follow the
+[model setup](https://github.com/ddanila/manual-ocr/blob/84f4e403cb405871a03f7636e89f5231607643c0/SETUP.md)
+to compare readings on the crop. These trials leave the book PDFs intact.
