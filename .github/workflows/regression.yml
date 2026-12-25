@@ -1,0 +1,22 @@
+name: Ural regression
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  cpu:
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        compiler: [g++, clang++]
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./tests/manual.sh
+        env:
+          CXX: ${{ matrix.compiler }}
+          CXXFLAGS: -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all
+  panel:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y qt6-base-dev qmake6
+      - run: ./tests/qt.sh
