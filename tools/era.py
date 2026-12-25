@@ -1,11 +1,12 @@
-"""Pack or inspect six-bit ПП-Урал-Эра fields (Y169–170, printed 166–167).
+"""Build programs or inspect six-bit ПП-Урал-Эра fields (Y169–170, printed 166–167).
 
-This is a field codec. Address operands can cross cell boundaries.
+The pack and unpack commands operate on fields across cell boundaries.
 Input consists of octal pairs, named tags or addr=NNNN / number=NNNN.
 """
 
 import argparse
 import re
+from pathlib import Path
 
 # Editorial English spellings of Table 4 and its two following mode codes.
 TAGS = {
@@ -38,7 +39,7 @@ TAGS = {
 
 
 def octal(text, width):
-    if not re.fullmatch(r"[0-7]{%d}" % width, text):
+    if not re.fullmatch(rf"[0-7]{{{width}}}", text):
         raise ValueError(f"expected {width} octal digits, got {text!r}")
     return int(text, 8)
 
@@ -77,11 +78,22 @@ def unpack(words):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("action", choices=("pack", "unpack"))
-    p.add_argument("tokens", nargs="+")
+    actions = p.add_subparsers(dest="action", required=True)
+    for name in ("pack", "unpack"):
+        actions.add_parser(name).add_argument("tokens", nargs="+")
+    build = actions.add_parser("build")
+    build.add_argument("source", type=Path)
+    build.add_argument("-o", type=Path, required=True)
+    build.add_argument("--data", type=Path)
+    build.add_argument("--routine", metavar="NAME@BASE")
+    build.add_argument("--verify", metavar="URAL_RUN")
     args = p.parse_args()
     try:
-        if args.action == "pack":
+        if args.action == "build":
+            import era_job
+
+            era_job.build(args.source, args.o, args.verify, args.data, args.routine)
+        elif args.action == "pack":
             print(" ".join(f"{word:06o}" for word in pack(args.tokens)))
         else:
             print(
@@ -89,5 +101,5 @@ if __name__ == "__main__":
                     f"{pair:02o}" for pair in unpack(octal(x, 6) for x in args.tokens)
                 )
             )
-    except ValueError as exc:
+    except (OSError, ValueError) as exc:
         p.error(str(exc))

@@ -128,7 +128,7 @@ int main(int argc, char **argv)
     click(aux,"prinAdderBtn");
     REQUIRE(QTest::qWaitFor([&]{return !m.printer.busy();},2500));
     REQUIRE(text->toPlainText().contains("-937689432"));
-    REQUIRE(argc==2);
+    REQUIRE(argc==4);
     std::ifstream program(argv[1]);
     m.load(ural_image::Image(program));
     REQUIRE(c.regSCHK()==020 && !c.drum[01724/2].data);
@@ -191,5 +191,22 @@ int main(int argc, char **argv)
     }
     REQUIRE(c.snapshot().reg==0523767333650ULL);
     std::cout << "Qt magnetic interlock, recording and playback passed\n";
+    REQUIRE(drive.unload());
+    click(drive,"blankTape");
+    for (int i=2; i<=3; ++i) {
+        c.clearDrum();
+        std::ifstream era(argv[i]);
+        REQUIRE(m.drive.tape().load(era)==URAL::TapeError::None);
+        c.initialStart();
+        for (int t=0; t<20000 && c.tact(); ++t) {}
+        REQUIRE(c.snapshot().reason==Stop::Halt);
+        if (i==2) {
+            REQUIRE(c.snapshot().pc==01403 && m.medium.modified());
+            auto recording = folder.filePath("era.umt");
+            REQUIRE(drive.saveFile(recording) && drive.unload() && drive.mount(recording));
+        }
+    }
+    REQUIRE(c.drum[0100/2].halfWords.most==012);
+    std::cout << "Qt Эра translation and magnetic reload passed\n";
     std::cout << "Panel, printer and timed loader passed\n";
 }

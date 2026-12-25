@@ -1,0 +1,19 @@
+cell total = 0100
+cell unit = 0102
+0001 -> unit.
+0000 -> total.
+goto start.
+zone
+show: print 'total.
+halt.
+zone
+start: outer -1 0001.
+inner -2 0004.
+'total + 'unit -> total.
+end2.
+inner -1 0001.
+'total + 'unit -> total.
+end1.
+end1.
+goto show.
+end

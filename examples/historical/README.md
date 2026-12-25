@@ -59,8 +59,8 @@ remainder independently, check the overwritten β array and exercise nonzero
 initial output cells. The inferred operands remain editorial.
 
 Chapter V §4, pp. 163–193 (PDF 166–196), describes the ПП-Урал-Эра
-translator and its algorithms. It is a lead for reconstructing the language
-and translator. We have no verified executable translator deck.
+translator and its algorithms. Run the [algorithmic reconstruction](../../reference/books/era.md)
+with `make era-demo`. No original executable translator deck has been verified.
 
 ## Recheck the editions
 

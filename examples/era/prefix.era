@@ -1,0 +1,7 @@
+0000 -> 0103.
+inner -1 0003.
+if 0000 <= '0113[] then add else done.
+add: '0113[] + '0103 -> 0103.
+end1.
+done: halt.
+end

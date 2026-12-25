@@ -58,6 +58,10 @@ Run `make test-standard` to check [all 20 Smolnikov routines](library/reconstruc
 including fixed and floating roots, decimal conversions and both trigonometric
 entry points. The guide explains how to generate a single-call job.
 
+Run `make era-demo` to boot the reconstructed [ПП-Урал-Эра translator](reference/books/era.md),
+compare the native magnetic recording with the host compiler and execute
+a packed polynomial, a Smolnikov call and a three-zone loop program.
+
 Run `make pfk` for [Smolnikov’s ПФК](library/pfk.md). It boots a caller,
 reads two logical magnetic zones, relocates the logarithm on the emulated
 CPU and prints `405427103002`. Run `make historical` to build the

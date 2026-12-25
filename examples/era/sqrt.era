@@ -1,0 +1,6 @@
+# Smolnikov square root relocated to 1200
+call '4060 1200 3771.
+-> 4062.
+print '4062.
+halt.
+end

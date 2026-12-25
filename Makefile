@@ -61,3 +61,20 @@ historical-loader: library-tape
 
 test-historical-loader: build/ural-run
 	python3 tests/library_loader.py build/ural-run
+
+.PHONY: era era-native era-float era-demo test-era test-era-extended
+era:
+	python3 tools/era.py build examples/era/demo.era -o build/era
+era-native: build/ural-run
+	python3 tools/era.py build examples/era/demo.era -o build/era --verify build/ural-run
+era-float: build/ural-run
+	python3 tools/era.py build examples/era/polynomial.era --data examples/era/polynomial.asm -o build/era-float --verify build/ural-run
+	build/ural-run build/era-float/reload.upt --magnetic build/era-float/native.umt
+era-demo: era-native era-float
+	python3 tools/era.py build examples/era/sqrt.era --data examples/era/sqrt.asm --routine sqrt@1200 -o build/era-sqrt --verify build/ural-run
+	build/ural-run build/era-sqrt/reload.upt --magnetic build/era-sqrt/native.umt
+	build/ural-run build/era/reload.upt --magnetic build/era/native.umt
+test-era: build/ural-run
+	python3 tests/era_jobs.py build/ural-run
+test-era-extended: build/ural-run
+	python3 tests/era_jobs.py build/ural-run --extended
