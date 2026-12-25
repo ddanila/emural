@@ -78,8 +78,11 @@ KK15 and KK105 attribute the machine to Rameev's team. KK28 describes
 photoelectric reading through dark film. KK84 places the machine in the
 one-address family. There is a contradiction even within this edition.
 KK142 contrasts M-3 with Ural over permanent zero storage, while KK146
-explicitly says Ural lacks a permanent zero cell. Keep a writable 0000
-and treat the separate restriction on the full pair as unresolved.
+explicitly says Ural lacks a permanent zero cell. Smolnikov directs the operator
+to store zero at 4000 before starting without clearing memory (M106,
+p. 105). His address map pairs 0000 with 0001 at 4000 and wraps from
+7776 to 4000 (M114, p. 113). For this machine we therefore keep both
+halves writable and allow full-word access to the first pair.
 
 Y64 links the address space to 36-bit words. Y72 illustrates a vector
 sum with adjacent halves and paired cells. It distinguishes four-half

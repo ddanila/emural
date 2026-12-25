@@ -1,5 +1,5 @@
 id,pages,evidence,reading,previous,decision,confidence,status,test
-zero-cell,KK142 KK146,KK146 p146,KK contradicts itself on permanent zero and excludes pair 4000,writable 0000 and accessible 4000,retain both until separate addressing evidence,low,open,tests/accuracy.py#cell-zero
+zero-cell,KK142 KK146 M106 M114,KK146 p146 M106 p105 M114 p113,KK contradicts itself on permanent zero and excludes pair 4000,writable 0000 and accessible 4000,retain both per startup and address map,high,confirmed,tests/accuracy.py#cell-zero-pair
 result-sign,Y204 Y205 Y206 Y210 Y211 Y213,T127 p117 T128 p118 T129 p119 T133 p122,01 03 04 26 finish with result sign on shared trigger,operand sign,retain operand magnitude and use result sign,high,fixed,tests/accuracy.py#chain-
 logic-register,Y206 Y207 Y214 Y215,T151 p138 T154 p140 T162 p146 T163 p147,I3 or I4 transfers result to register,operand retained for 10 12 13 14,return direct-code result,high,fixed,tests/accuracy.py#logic-R-
 shift-register,Y207,T158 p143,I4 prepares register for I5 transfer,shifted result in R,keep shifted result despite Y formula,high,confirmed,tests/accuracy.py#shift-

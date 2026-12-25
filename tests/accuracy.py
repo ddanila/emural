@@ -74,6 +74,18 @@ def probes():
             (t[-1][4], t[-1][5] & 1),
             (bits, int(bits % (sign) == 0)),
         )
+    # M106 and M114. Full cell 4000 comprises writable halves 0000 and 0001.
+    t = run([0o200007, 0o160000, 0o020000, 0o024000])
+    yield "cell-zero", (t[-2][3], t[-1][3]), (7 << 18, 7 << 18)
+    t = run(
+        [0o024100, 0o164000, 0o020000, 0o020001, 0o200000, 0o164000, 0o024000],
+        {0o100: 0o123456234567},
+    )
+    yield (
+        "cell-zero-pair",
+        (t[2][3], t[3][3], t[-1][3]),
+        (0o123456 << 18, 0o234567 << 18, 0),
+    )
     # Characterize fallback cases separately from historically confirmed results.
     for a in (0, sign):
         for b in (0, sign):
@@ -104,8 +116,6 @@ def probes():
                 )
             t = run([0o024100, 0o064102], {0o100: b, 0o102: a})
             yield f"zero-rhs-{a:o}-{b:o}", t[-1][3], 4 * sign - 1 if minus else 0
-    t = run([0o200007, 0o160000, 0o020000, 0o024000])
-    yield "cell-zero", (t[-2][3], t[-1][3]), (7 << 18, 7 << 18)
     t = run(
         [0o024100, 0o164103, 0o024102], {0o100: 0o111111222222, 0o102: 0o333333000000}
     )
