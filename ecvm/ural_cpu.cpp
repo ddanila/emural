@@ -60,6 +60,7 @@ URAL::CPU::CPU(IPrintDevice &pDevice, IExtMemoryDevice &punchReader) :
 	this->commands[OP_IDLE][031] = &CPU::group_31;
 	this->commands[OP_IDLE][032] = &CPU::print_32;
 	this->commands[OP_IDLE][034] = &CPU::feed_34;
+	this->commands[OP_IDLE][037] = &CPU::halt_37;
 
 	this->commands[OP_GROUP_START][001] = &CPU::groupTapeRead_01;
 
@@ -344,6 +345,14 @@ URAL::CPU::sum2_02()
 	else
 		this->_statusReg._value._omega = 0;
 	++this->_reg_SCHK;
+}
+
+void
+URAL::CPU::halt_37()
+{
+	// Смольников, с. 120: останов на следующей команде.
+	sum2_02();
+	stop();
 }
 
 void
