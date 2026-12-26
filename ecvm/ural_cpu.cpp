@@ -300,10 +300,8 @@ URAL::CPU::sum1_01()
 {
 	loadReg(this->_RGAU);
 	this->S.value += this->_RGAU.dPrec;
-	if (this->S.value.sign() == 3)
-		this->_statusReg._value._omega = 1;
-	else
-		this->_statusReg._value._omega = 0;
+	// Техническое описание, т. II, с. 36: при знаках 10 ω также равна 1.
+	this->_statusReg._value._omega = this->S.value.sign() >= 2;
 	++this->_reg_SCHK;
 }
 
