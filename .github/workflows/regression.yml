@@ -10,7 +10,7 @@ jobs:
         compiler: [g++, clang++]
     steps:
       - uses: actions/checkout@v4
-      - run: ./tests/manual.sh
+      - run: make test
         env:
           CXX: ${{ matrix.compiler }}
           CXXFLAGS: -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all
@@ -19,4 +19,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: sudo apt-get update && sudo apt-get install -y qt6-base-dev qmake6
-      - run: ./tests/qt.sh
+      - run: make test-qt

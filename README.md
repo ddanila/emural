@@ -2,8 +2,8 @@
 
 EMURAL emulates the Soviet Ural vacuum-tube computer. This fork includes
 a Qt 6 console, a headless CPU test suite and a
-[manual-based audit](reference/audit.md). See the [operator reference](reference/manuals.md),
-[Russian excerpts](reference/transcriptions.md) and [scan register](reference/scans.csv).
+[manual-based audit](reference/audit.md). See the [operator reference](https://github.com/ddanila/ural-1/blob/main/reference/manuals.md),
+[Russian excerpts](https://github.com/ddanila/ural-1/blob/main/reference/transcriptions.md) and [scan register](https://github.com/ddanila/ural-1/blob/main/reference/scans.csv).
 
 ## Linux quick start
 
@@ -27,62 +27,24 @@ mkdir -p build/qt
 (cd build/qt && qmake6 ../../emural.pro && make -j3)
 ```
 
-## Write and run a Ural program
+## Headless runner
 
 ```sh
 make
-python3 tools/ural.py asm examples/sequential.asm -o build/loop.mem --tape build/loop.upt
-build/ural-run build/loop.mem
+build/ural-run tests/indexed.mem
+build/ural-run tests/loader.upt --trace build/loader.trace
 ```
 
-Look for ten printed values and a halt after 32 tacts. In the Qt drum
-window choose **Load drum image…** and select `build/loop.mem`. Loading
-replaces the drum and resets the CPU. Leave panel modes off. Single-step
-once to see F = 7766 and the change from 420111 to 420100. The two
-read-only columns decode the stored halves. To exercise the bootstrap,
-mount `build/loop.upt` and use the initial start controls below.
+The indexed example prints ten values. Open it with **Load drum image…**
+and step once to see 420111 become 420100. The punched example stops at 0012.
 
-See the [nine examples and tool guide](examples/README.md), [instruction
-card](isa/card.md) and [evidence notes](reference/isa.md). Open
-`isa/index.html` locally for an offline searchable reference.
-Run `python3 tools/catalog.py` after editing `isa/instructions.json`.
+## Historical programs
 
-## Run published Ural programs
-
-Run `make historical-loader` to [record the 21-zone library and replay
-Smolnikov’s loader](library/magnetic.md). The Qt console also accepts the
-[ready-made magnetic tape](library/media/runnable.umt) and
-[punched demo](library/media/demo.upt).
-
-Run `make test-standard` to check [all 20 Smolnikov routines](library/reconstruction.md),
-including fixed and floating roots, decimal conversions and both trigonometric
-entry points. The guide explains how to generate a single-call job.
-
-Run `make era-exercises` to build the [31 Chapter VII exercises](examples/era/exercises/README.md)
-and the application workbook in `build/chapter7.md`. [Worked results](examples/era/exercises/results.md) include reload timings and memory usage.
-
-Run `make era-apps` to execute [Yushchenko’s chapter VII applications](examples/era/apps/README.md)
-for table lookup, piecewise sums, production planning, weighted windows,
-linear programming, shop scheduling and square assembly. Each job checks
-the host and Ural-native translations and verifies three loading paths.
-
-Run `make era-demo` to boot the reconstructed [ПП-Урал-Эра translator](reference/books/era.md),
-compare the native magnetic recording with the host compiler and execute
-a packed polynomial, a Smolnikov call and a three-zone loop program.
-
-Run `make pfk` for [Smolnikov’s ПФК](library/pfk.md). It boots a caller,
-reads two logical magnetic zones, relocates the logarithm on the emulated
-CPU and prints `405427103002`. Run `make historical` to build the
-[Kitov–Krinitsky and Yushchenko programs](examples/historical/README.md)
-and boot the 900-step Euler job. Both suites are included in `make test`.
-See the [complete textbook index](reference/books/README.md) for all 587 PDF pages and the instruction audit.
-
-
-Run `make log32` to execute Smolnikov’s fixed-point logarithm on 1/2
-and 1/4 from both drum and tape. The [library guide](library/README.md)
-links the original octal words, annotated listing, chapter VI inventory
-and measured differences from the book. Run `make test-library-extended`
-for the 100,000-input comparison.
+The [Ural-1 research repository](https://github.com/ddanila/ural-1)
+maintains the assembler, manual registers, standard library, ПФК,
+Эра and Chapter VII workloads. The [research snapshot](https://github.com/ddanila/emural/tree/research-2026-12)
+preserves the full comparison environment. This fork keeps the CPU,
+console, media, runner and focused regression tests.
 
 ## Load the demonstration program
 

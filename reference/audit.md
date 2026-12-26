@@ -2,15 +2,14 @@
 
 The [original audit](https://github.com/ddanila/emural/blob/8e10ced/reference/audit.md)
 recorded 21 passes and 16 known discrepancies. **All 16 are now ordinary
-passing checks.** The [engineering reference](manuals.md) and
-[checked readings](transcriptions.md) distinguish source evidence from
-implementation decisions. T and Z refer to the [register](scans.csv).
+passing checks.** The [engineering reference](https://github.com/ddanila/ural-1/blob/main/reference/manuals.md) and
+[checked readings](https://github.com/ddanila/ural-1/blob/main/reference/transcriptions.md) distinguish source evidence from
+implementation decisions. T and Z refer to the [register](https://github.com/ddanila/ural-1/blob/main/reference/scans.csv).
 M denotes supplementary Smolnikov scans.
 
-Run `./tests/manual.sh` for the register, fixture comparison and 99
-headless checks plus the program suite. Every mismatch fails the run. Run `./tests/qt.sh` for
-a Qt 6 build and panel test. Neither command needs the books, network
-or OCR models. For local edition checks use `python3 reference/check.py --local`.
+Run `make test` for the CPU, generated loader comparison and headless
+bootstrap. Run `make test-qt` for a Qt 6 build and offscreen panel test.
+Both work without books or network access.
 The [CI jobs](../.github/workflows/regression.yml) run the CPU with GCC
 and Clang sanitizers and the interactive code with Qt's offscreen platform.
 
@@ -86,22 +85,10 @@ half. The reset inhibit approximates retention of the command register.
 Initial reset is a deterministic emulator reset and also clears S and R.
 The drum editor is a separate debugging interface.
 
-**Programming coverage.** The [program suite](../tests/programs.py)
-observes all 32 decoder positions in production CPU traces. Five codes
-idle for one tact (K33). Group 31 reads punched and magnetic zones and records magnetic zones. Coverage
-means a slot executed at least once. See the [catalogue](../isa/card.md)
-and [evidence](isa.md) for individual semantics. Tests exercise nine
-programs through both load paths, round-trip a random full drum and
-compare 448 cases against Python integer calculations. The [library suite](../library/README.md) also compares the complete [recorded library](../library/magnetic.md)
-with its source images and measures 4,096 calls to the original logarithm routine.
-The Qt test loads an assembled image and checks the first indexed selection.
-
-[ПФК](../library/pfk.md) runs from both a direct image and a punched
-caller with read-only logical magnetic input. [Historical regressions](../examples/historical/README.md)
-exercise self-modification, signed zero, indirect addressing and arithmetic.
-
-See the [additional textbook audit](books/audit.md) for open differences in
-zero division, odd operands and register state.
+**Programming coverage.** The [research suite](https://github.com/ddanila/ural-1)
+checks the published programs against the pinned runner. The Qt regression
+loads an indexed image and exercises the timed loader, recording, write
+protection and playback. See the [additional textbook audit](https://github.com/ddanila/ural-1/blob/main/reference/books/audit.md).
 
 **Remaining work.** Physical magnetic tape timing, output punching, power and maintenance
 circuitry, the division service selector and complete lamp coverage

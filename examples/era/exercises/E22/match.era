@@ -1,3 +1,0 @@
-if 'first != 'zero then counted.
-'hit -> (matches + 'count).
-counted: 0001 + 'count -> count.

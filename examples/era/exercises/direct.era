@@ -1,7 +1,0 @@
-search: if 'limit <= 'cursor then finished.
-if ''cursor != 'needle then skip.
-'cursor -> hit.
-@match
-skip: 'cursor + 'stride -> cursor.
-goto search.
-finished:

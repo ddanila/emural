@@ -1,6 +1,0 @@
-'hit - 'seqptr + 'yptr -> q.
-''q -> item.
-float
-'sumval + 'item -> sumval.
-fixed
-'nil -> 'q.

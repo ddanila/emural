@@ -1,9 +1,0 @@
-# A row pointer is biased to logical column zero, also for triangular rows.
-'matptr -> p.
-loop: 'p -> (rows + 'i).
-@work
-0001 + 'i -> i.
-'p + 'width @bias -> p.
-if 'i <= 'last then loop.
-0000 -> i.
-overlay main

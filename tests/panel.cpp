@@ -128,7 +128,7 @@ int main(int argc, char **argv)
     click(aux,"prinAdderBtn");
     REQUIRE(QTest::qWaitFor([&]{return !m.printer.busy();},2500));
     REQUIRE(text->toPlainText().contains("-937689432"));
-    REQUIRE(argc==9);
+    REQUIRE(argc==2);
     std::ifstream program(argv[1]);
     m.load(ural_image::Image(program));
     REQUIRE(c.regSCHK()==020 && !c.drum[01724/2].data);
@@ -177,67 +177,5 @@ int main(int argc, char **argv)
     REQUIRE(QTest::qWaitFor([&]{return c.snapshot().reason==Stop::Halt;},1000));
     REQUIRE(c.drum[040].data==0123456654321ULL);
     REQUIRE(drive.unload());
-    // Use this same console and drives at full speed for the long M262 job.
-    c.clearDrum();
-    REQUIRE(drive.mount("library/media/runnable.umt"));
-    std::ifstream deck("library/media/loader.upt");
-    REQUIRE(m.drive.tape().load(deck)==URAL::TapeError::None);
-    c.initialStart();
-    for (unsigned next : {06u,03721u,03732u}) {
-        c.start();
-        for (int i=0; i<15000 && c.tact(); ++i) {}
-        REQUIRE(c.snapshot().reason==Stop::Halt && c.snapshot().pc==next);
-        if (next==03721) REQUIRE(c.snapshot().reg==0);
-    }
-    REQUIRE(c.snapshot().reg==0523767333650ULL);
-    std::cout << "Qt magnetic interlock, recording and playback passed\n";
-    REQUIRE(drive.unload());
-    click(drive,"blankTape");
-    for (int i=2; i<=3; ++i) {
-        c.clearDrum();
-        std::ifstream era(argv[i]);
-        REQUIRE(m.drive.tape().load(era)==URAL::TapeError::None);
-        c.initialStart();
-        for (int t=0; t<20000 && c.tact(); ++t) {}
-        REQUIRE(c.snapshot().reason==Stop::Halt);
-        if (i==2) {
-            REQUIRE(c.snapshot().pc==01403 && m.medium.modified());
-            auto recording = folder.filePath("era.umt");
-            REQUIRE(drive.saveFile(recording) && drive.unload() && drive.mount(recording));
-        }
-    }
-    REQUIRE(c.drum[0100/2].halfWords.most==012);
-    std::cout << "Qt Эра translation and magnetic reload passed\n";
-    REQUIRE(drive.unload() && drive.mount(QString::fromLocal8Bit(argv[4])));
-    c.clearDrum();
-    std::ifstream sigma(argv[5]);
-    REQUIRE(m.drive.tape().load(sigma)==URAL::TapeError::None);
-    c.initialStart();
-    for (int t=0; t<1000000 && c.tact(); ++t) {}
-    REQUIRE(c.snapshot().reason==Stop::Halt && !c.phi());
-    REQUIRE(c.drum[060/2].data==0202000000007ULL); // s(1,1) = 65
-    std::cout << "Qt Chapter VII Sigma replay passed\n";
-    REQUIRE(drive.unload() && drive.mount(QString::fromLocal8Bit(argv[6])));
-    c.clearDrum();
-    std::ifstream square(argv[7]);
-    REQUIRE(m.drive.tape().load(square)==URAL::TapeError::None);
-    c.initialStart();
-    for (int t=0; t<100000 && c.tact(); ++t) {}
-    REQUIRE(c.snapshot().reason==Stop::Halt && !c.phi());
-    REQUIRE(c.drum[0203/2].halfWords.least==1);
-    REQUIRE(c.drum[0204/2].halfWords.most==5);
-    std::cout << "Qt Chapter VII square overlay replay passed\n";
-    for (const char *id : {"E15", "E14", "E30"}) {
-        const std::string dir = std::string(argv[8]) + "/" + id;
-        REQUIRE(drive.unload() && drive.mount(QString::fromStdString(dir + "/native.umt")));
-        c.clearDrum();
-        std::ifstream deck(dir + "/reload.upt");
-        REQUIRE(m.drive.tape().load(deck)==URAL::TapeError::None);
-        c.initialStart();
-        for (int t=0; t<2000000 && c.tact(); ++t) {}
-        REQUIRE(c.snapshot().reason==Stop::Halt && !c.phi());
-        REQUIRE(c.drum[0203/2].halfWords.least==1);
-        std::cout << "Qt exercise " << id << " passed\n";
-    }
-    std::cout << "Panel, printer and timed loader passed\n";
+    std::cout << "Panel, printer, timed loader and magnetic round trip passed\n";
 }
