@@ -201,6 +201,13 @@ URAL::CPU::fetch()
 {
 	div_t pc;
 
+	// Жданюк, с. 6: при неблокированном φ выбирается К+2 и при останове.
+	if (!_phiBlock && this->_statusReg._value._phi) {
+		++this->_reg_SCHK;
+		if (_phiStop)
+			this->_statusReg._value._stop = STOP;
+	}
+
 	assert(this->_reg_SCHK < drumHalfWordsNumber);
 	pc = std::div(this->_reg_SCHK, 2);
 	this->_RGK = drum[pc.quot][pc.rem + 1];
@@ -209,13 +216,6 @@ URAL::CPU::fetch()
 		if (this->_addressStopReg.value._address ==
 		    this->_reg_SCHK)
 			this->_statusReg._value._stop = STOP;
-	// Проверка реакции на флаг переполнения
-	if (!_phiBlock && this->_statusReg._value._phi) {
-		if (_phiStop)
-			this->_statusReg._value._stop = STOP;
-		else
-			++this->_reg_SCHK;
-	}
 }
 
 void
